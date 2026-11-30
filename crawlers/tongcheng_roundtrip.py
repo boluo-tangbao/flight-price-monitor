@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from playwright.sync_api import Error as BrowserError
 
 from core.collection import FetchFailure
+from core import collection_trace as trace
 from core.models import RoundTripQuote
 
 
@@ -120,6 +121,14 @@ def desktop(crawler, headed=None, login=False):
 
 def fetch_round_trip(crawler, origin, destination, depart, back):
     from .tongcheng_pc import TongchengDesktop
+    details = crawler.config.get('tongcheng_round_trip_fare_details') is True
+    if details:
+        from .tongcheng_fare_details import INVENTORY_PAIR_LIMIT, read_fare_inventory
+        trace.plan("tongcheng_fare_sample", searches=1,
+                   pair_limit=1 if crawler.config.get('tongcheng_detail_pair') else INVENTORY_PAIR_LIMIT,
+                   detail_deadline_seconds=150)
+    else:
+        trace.plan("tongcheng_list", searches=1)
     url = search_url(origin, destination, depart, back)
     crawler.round_trip_searches = 0
     diagnostics = crawler.round_trip_diagnostics = {
@@ -143,6 +152,7 @@ def fetch_round_trip(crawler, origin, destination, depart, back):
             diagnostics["unrecognized_list_host_count"] += 1
             return
         diagnostics["list_response_count"] += 1
+        trace.list_response(response)
         if response.status not in diagnostics["list_http_statuses"]:
             diagnostics["list_http_statuses"].append(response.status)
         if response.status in (401, 403, 429, 444):
@@ -153,12 +163,14 @@ def fetch_round_trip(crawler, origin, destination, depart, back):
         try:
             payload = response.json()
         except (BrowserError, ValueError):
+            trace.event("list_parse", "parse_error", "invalid_list_json")
             return
         diagnostics["list_payload_count"] += 1
         # Record only allowlisted numeric business states, never raw messages.
         code = payload.get("code") if isinstance(payload, dict) else None
         if str(code) in ("0", "200", "401", "403", "429", "444"):
             safe_code = int(code)
+            trace.event("list_parse", business_code=safe_code)
             if safe_code not in diagnostics["list_business_codes"]:
                 diagnostics["list_business_codes"].append(safe_code)
             if safe_code in (401, 403, 429, 444):
@@ -166,12 +178,15 @@ def fetch_round_trip(crawler, origin, destination, depart, back):
                 return
         data = payload.get("data") if isinstance(payload, dict) else None
         if not isinstance(data, dict):
+            trace.event("list_parse", "parse_error", "list_payload_data_missing")
             return
         list_done = list_done or data.get("done") == 1
         rows = data.get("res")
         if isinstance(rows, list):
             diagnostics["offer_rows_seen"] += len(rows)
         parsed = payload_quotes(payload, origin, destination, depart, back, url)
+        trace.event("list_parse", candidates=len(rows) if isinstance(rows, list) else 0,
+                    matched_rows=len(parsed), list_done=list_done)
         diagnostics["matched_offer_rows"] += len(parsed)
         for quote in parsed:
             key = (quote.flight_no, quote.return_flight_no)
@@ -183,11 +198,11 @@ def fetch_round_trip(crawler, origin, destination, depart, back):
 
     worker = TongchengDesktop(crawler, diagnostics)
     worker.expected_search_url = url
-    if crawler.config.get('tongcheng_round_trip_fare_details') is True:
-        from .tongcheng_fare_details import read_fare_inventory
+    if details:
         def detail_reader(page):
             fallback = list(quotes.values())
             if not fallback and diagnostics["list_http_statuses"] == [406]:
+                trace.issue("error", "tongcheng_list_http_406")
                 raise FetchFailure("error", "tongcheng_list_http_406")
 
             def check_detail_access(current_url, text, status=None):
@@ -202,6 +217,10 @@ def fetch_round_trip(crawler, origin, destination, depart, back):
                     preferred_pair=crawler.config.get('tongcheng_detail_pair'),
                     current_quotes=lambda: list(quotes.values()))
             except FetchFailure as error:
+                if error.status in ('blocked', 'timeout', 'login_required'):
+                    trace.issue(error.status)
+                    if not error.prices:
+                        error.prices = list(quotes.values())
                 diagnostics.setdefault('detail_status', error.status)
                 error.prices = sorted(error.prices, key=lambda q: (
                     q.price_basis != "selected_round_trip_tax", q.price))[:3]
@@ -218,18 +237,30 @@ def fetch_round_trip(crawler, origin, destination, depart, back):
         worker._fetch_intl_rt(origin, destination, depart, back, capture=capture, list_progress=list_progress)
     finally:
         crawler.round_trip_searches = diagnostics["search_document_requests"]
-    if api_status in (401, 403, 429):
-        check_access(url, "", api_status)
-    check_access(url, "", diagnostics.get("page_http_status"))
+        trace.count("searches", crawler.round_trip_searches)
+        trace.count("list_responses", diagnostics["list_response_count"])
+        trace.count("list_candidates", len(quotes))
+    listed = sorted(quotes.values(), key=lambda quote: quote.price)[:3]
+    try:
+        if api_status in (401, 403, 429):
+            check_access(url, "", api_status)
+        check_access(url, "", diagnostics.get("page_http_status"))
+    except FetchFailure as failure:
+        failure.prices = getattr(worker, "detail_quotes", None) or listed
+        raise
     if api_status == 444:
         raise FetchFailure("error", "tongcheng_list_request_rejected_444")
     if worker.last_outcome == "login":
         raise FetchFailure("login_required", "tongcheng_login_page")
     if worker.last_outcome == "blocked":
-        raise FetchFailure("blocked", "tongcheng_verification_page")
+        raise FetchFailure("blocked", "tongcheng_verification_page", prices=listed)
     if worker.last_outcome == "timeout":
-        raise FetchFailure("timeout", "tongcheng_navigation_timeout")
+        raise FetchFailure("timeout", "tongcheng_navigation_timeout", prices=listed)
     if hasattr(worker, 'detail_quotes'):
+        if quotes and not list_done:
+            trace.event("list_parse", "unverified", "list_completion_signal_missing",
+                        valid_quotes=len(quotes), list_done=False)
+            trace.coverage_gap("list_completion_signal_missing")
         if crawler.config.get("tongcheng_keep_list_quotes") is True:
             detailed = {(quote.flight_no, quote.return_flight_no, quote.price)
                         for quote in worker.detail_quotes}
@@ -239,10 +270,15 @@ def fetch_round_trip(crawler, origin, destination, depart, back):
             return worker.detail_quotes + listed
         return worker.detail_quotes
     if quotes:
-        return sorted(quotes.values(), key=lambda quote: quote.price)[:3]
+        if not list_done:
+            trace.issue("unverified", "list_completion_signal_missing")
+        trace.complete()
+        return listed
     if worker.last_outcome == "empty":
+        trace.complete()
         raise FetchFailure("empty", "tongcheng_explicit_no_flights")
     if diagnostics["list_http_statuses"] == [406]:
+        trace.issue("error", "tongcheng_list_http_406")
         raise FetchFailure("error", "tongcheng_list_http_406")
     if not diagnostics["list_response_count"]:
         raise FetchFailure("parse_error", "tongcheng_no_list_response")

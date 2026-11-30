@@ -1,0 +1,180 @@
+INFO:cloud_acceptance:本轮已查方案均超过预算，已输出最多三项报价。
+WARNING:cloud_acceptance:已有往返报价，但仍有预算内票价的托运费用待查，无法确定是否达标。
+WARNING:cloud_acceptance:已有往返报价，但仍有预算内票价的托运费用待查，无法确定是否达标。
+INFO:session-test:[ctrip] 云端浏览器 mode=upstream; initialization_installed=True
+INFO:identity-test:[ctrip] 云端浏览器 mode=upstream; initialization_installed=True
+INFO:identity-test:[ctrip] 云端浏览器 mode=native; initialization_installed=False
+INFO:test:[往返报价] 上海↔大阪 本轮未确认预算内方案
+去程 2027-02-15 / 回程 2027-02-22，预算 ¥2,800。
+
+本轮已查最低方案，已核实的含托运总价优先。
+
+1. 去程 春秋航空 9C6575 / 回程 乐桃航空 MM079 · 含两程托运 ¥2,997.00 · 去程托运 票价已含（总重不超过20公斤）；回程托运 票价已含（每人1件,每件20公斤）
+2. 去程 春秋航空 9C6575 / 回程 春秋航空 9C6576 · 含两程托运 ¥3,009.00 · 去程托运 票价已含（总重不超过20公斤）；回程托运 票价已含（每人1件,每件20公斤）
+3. 去程 春秋航空 9C6575 / 回程 春秋航空 9C6582 · 含两程托运 ¥3,600.00 · 去程托运 票价已含（总重不超过20公斤）；回程托运 票价已含（每人1件,每件20公斤）
+
+[查看往返]()
+INFO:test:[往返报价] 上海↔大阪 本轮未确认预算内方案
+去程 2027-02-15 / 回程 2027-02-22，预算 ¥2,800。
+
+本轮已查最低方案，已核实的含托运总价优先。
+
+1. 去程 春秋航空 9C6575 / 回程 乐桃航空 MM079 · 含两程托运 ¥2,997.00 · 去程托运 票价已含（总重不超过20公斤）；回程托运 票价已含（每人1件,每件20公斤）
+2. 去程 春秋航空 9C6575 / 回程航班待确认 · 往返含税起价 ¥2,542.00，托运费用待确认 · 去程托运 待确认；回程托运 待确认
+
+[查看往返]()
+INFO:warmup-test:[ctrip] 首页预热完成；http=200; risk_cookie_present=true
+INFO:warmup-test:[ctrip] 首页预热完成；http=200; risk_cookie_present=true
+INFO:warmup-test:[ctrip] 首页预热完成；http=200; risk_cookie_present=true
+INFO:warmup-test:[ctrip] 首页预热完成；http=200; risk_cookie_present=true
+INFO:warmup-test:[ctrip] 首页预热完成；http=200; risk_cookie_present=true
+INFO:warmup-test:[ctrip] 首页预热完成；http=200; risk_cookie_present=true
+INFO:warmup-test:[ctrip] 首页预热完成；http=200; risk_cookie_present=true
+INFO:tabs-test:[ctrip] 首页预热完成；http=200; risk_cookie_present=true
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+WARNING:health-acceptance:Server酱 推送失败 code=1 body={"code": 1, "message": "synthetic rejection"}
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:health-acceptance:===== 开始一轮抓取 =====
+INFO:health-acceptance:[采集状态] ctrip SHA->TYO 2026-12-01 返=2026-12-10 timeout (0ms)
+INFO:health-acceptance:===== 本轮抓取结束 =====
+INFO:health-acceptance:===== 开始一轮抓取 =====
+INFO:health-acceptance:[采集状态] ctrip SHA->TYO 2026-12-01 返=2026-12-10 blocked (0ms)
+INFO:health-acceptance:===== 本轮抓取结束 =====
+INFO:health-acceptance:===== 开始一轮抓取 =====
+INFO:health-acceptance:[采集状态] ctrip SHA->TYO 2026-12-01 返=2026-12-10 login_required (0ms)
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:health-acceptance:===== 本轮抓取结束 =====
+INFO:health-acceptance:===== 开始一轮抓取 =====
+INFO:health-acceptance:[采集状态] ctrip SHA->TYO 2026-12-01 返=2026-12-10 ok (0ms)
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:health-acceptance:===== 本轮抓取结束 =====
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:job-test:===== 开始一轮抓取 =====
+INFO:job-test:[采集状态] ctrip SHA->TYO 2026-12-01 返= ok (0ms)
+INFO:job-test:[对比] SHA->TYO 2026-12-01 最低=ctrip ¥500  (ctrip: ¥500)
+INFO:job-test:[采集状态] ctrip SHA->TYO 2026-12-01 返=2026-12-08 ok (0ms)
+INFO:job-test:===== 本轮抓取结束 =====
+ERROR:legacy-test:Timeout 35000 exceeded
+INFO:test:[托运待确认] SHA->OSA 2027-02-15/2027-02-22：两程托运与实际组合费用未核实，暂不触发低价提醒
+INFO:pc-login-test:携程 PC 浏览器已关闭，会话已保留；登录是否可用于报价仍需实机验收
+INFO:pc-login-test:携程 PC 浏览器已关闭，会话已保留；登录是否可用于报价仍需实机验收
+INFO:pc-login-test:携程 PC 浏览器已关闭，会话已保留；登录是否可用于报价仍需实机验收
+INFO:pc-login-test:携程 PC 浏览器已关闭，会话已保留；登录是否可用于报价仍需实机验收
+INFO:pc-login-test:携程 PC 浏览器已关闭，会话已保留；登录是否可用于报价仍需实机验收
+INFO:pc-login-test:携程 PC 浏览器已关闭，会话已保留；登录是否可用于报价仍需实机验收
+INFO:cloud-comparison-test:===== 开始一轮抓取 =====
+INFO:cloud-comparison-test:[采集状态] ctrip SHA->OSA 2027-02-15 返=2027-02-22 ok (0ms)
+INFO:cloud-comparison-test:[采集状态] tongcheng SHA->OSA 2027-02-15 返=2027-02-22 login_required (0ms)
+INFO:cloud-comparison-test:[采集状态] fliggy SHA->OSA 2027-02-15 返=2027-02-22 ok (0ms)
+INFO:cloud-comparison-test:[联合比价] 上海全部机场↔大阪全部机场 联合比价 · 本轮未确认预算内方案
+去程 2027-02-15 / 回程 2027-02-22，预算 ¥2,800。
+
+**当前已核实方案 · 按含两程托运总价排序**
+本轮暂无两程托运均已核实的报价。
+
+**原始票价 · 按平台报出的往返票价排序**
+- 携程 · NH976 / NH975 · 列表往返起价 ¥2,800.00 · 去程托运 待确认 / 回程托运 待确认
+- 飞猪 · NH976 / NH975 · 列表往返起价 ¥2,800.00 · 去程托运 待确认 / 回程托运 待确认
+
+另有 2 条票价可能影响榜单。其中 0 条是未配对航班的参考价，2 条托运待核实。最低待核实票价为 携程 ¥2,800.00。
+
+**各平台采集情况**
+- 携程 · 已返回 1 条，托运待核实 1 条。
+- 同程 · 需登录，本轮无报价。
+- 飞猪 · 已返回 1 条，托运待核实 1 条。
+INFO:cloud-comparison-test:===== 本轮抓取结束 =====
+INFO:notification-test:[联合比价] 上海↔大阪 联合比价 · 预算内 ¥2,757
+去程 2027-02-15 / 回程 2027-02-22，预算 ¥2,800。
+
+**当前已核实方案 · 按含两程托运总价排序**
+- 第 1 名 · 飞猪 · 春秋航空 9C6575 / 春秋航空 9C6576 · ¥2,757.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+- 第 1 名 · 飞猪 · 春秋航空 9C6575 / 春秋航空 9C6576 · ¥2,757.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+- 第 1 名 · 飞猪 · 春秋航空 9C6575 / 春秋航空 9C6576 · ¥2,757.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+- 第 1 名 · 飞猪 · 春秋航空 9C6575 / 春秋航空 9C6576 · ¥2,757.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+- 第 5 名 · 携程 · 春秋航空 9C6575 / 春秋航空 9C6576 · ¥3,034.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+- 第 5 名 · 携程 · 春秋航空 9C6575 / 春秋航空 9C6576 · ¥3,034.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+- 第 5 名 · 携程 · 春秋航空 9C6575 / 春秋航空 9C6576 · ¥3,034.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+
+**原始票价 · 按平台报出的往返票价排序**
+- 携程 · NH976 · 列表往返起价 ¥2,555.00 · 往返航班未配对
+- 携程 · NH976 · 列表往返起价 ¥2,555.00 · 往返航班未配对
+- 携程 · NH976 · 列表往返起价 ¥2,555.00 · 往返航班未配对
+- 携程 · 9C6575 / 9C6576 · 往返含税票价 ¥2,724.00 · 去程托运 待确认 / 回程托运 待确认
+- 飞猪 · 9C6575 / 9C6576 · 列表往返起价 ¥2,757.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+
+另有 4 条票价可能影响榜单。其中 3 条是未配对航班的参考价，1 条托运待核实。最低待核实票价为 携程 ¥2,555.00。
+- 携程 · 9C6575 / 9C6576 · ¥2,724.00 · 票面标注 无免费托运行李 · 两程托运范围待核实
+
+**各平台采集情况**
+- 携程 · 已返回 9 条（部分托运规则未读全），含两程托运已核实 3 条、托运待核实 1 条、仅参考价 3 条、需另购托运 2 条。
+- 同程 · 采集失败（报价接口返回 HTTP 406），本轮无报价。
+- 飞猪 · 已返回 8 条（本轮遇到验证），含两程托运已核实 4 条、需另购托运 4 条。
+INFO:joint-monitor-test:===== 开始一轮抓取 =====
+INFO:joint-monitor-test:[采集状态] ctrip SHA->OSA 2027-02-15 返=2027-02-22 ok (0ms)
+INFO:joint-monitor-test:[采集状态] tongcheng SHA->OSA 2027-02-15 返=2027-02-22 ok (0ms)
+INFO:joint-monitor-test:[联合比价] 上海全部机场↔大阪全部机场 联合比价 · 预算内 ¥2,553
+去程 2027-02-15 / 回程 2027-02-22，预算 ¥2,800。
+
+**当前已核实方案 · 按含两程托运总价排序**
+- 第 1 名 · 同程 · 全日空 NH976 / 全日空 NH975 · ¥2,553.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+- 第 2 名 · 携程 · 全日空 NH976 / 全日空 NH975 · ¥2,755.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+
+**原始票价 · 按平台报出的往返票价排序**
+- 同程 · NH976 / NH975 · 列表往返起价 ¥2,300.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 无免费托运
+- 同程 · NH976 / NH975 · 列表往返起价 ¥2,553.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+- 携程 · NH976 / NH975 · 列表往返起价 ¥2,755.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+
+**各平台采集情况**
+- 携程 · 已返回 1 条，含两程托运已核实 1 条。
+- 同程 · 已返回 2 条，含两程托运已核实 1 条、需另购托运 1 条。
+INFO:joint-monitor-test:===== 本轮抓取结束 =====
+INFO:apscheduler.scheduler:Adding job tentatively -- it will be properly scheduled when the scheduler starts
+INFO:apscheduler.scheduler:Added job "run_scheduler.<locals>.wrapped" to job store "default"
+INFO:apscheduler.scheduler:Scheduler started
+INFO:apscheduler.executors.default:Running job "run_scheduler.<locals>.wrapped (trigger: interval[0:00:00.120000], next run at: 2026-11-29 23:11:33 CST)" (scheduled at 2026-11-29 23:11:33.431974+08:00)
+INFO:apscheduler.executors.default:Job "run_scheduler.<locals>.wrapped (trigger: interval[0:00:00.120000], next run at: 2026-11-29 23:11:33 CST)" executed successfully
+INFO:apscheduler.scheduler:Scheduler has been shut down
+INFO:apscheduler.scheduler:Adding job tentatively -- it will be properly scheduled when the scheduler starts
+INFO:apscheduler.scheduler:Added job "run_scheduler.<locals>.wrapped" to job store "default"
+INFO:apscheduler.scheduler:Scheduler started
+INFO:apscheduler.scheduler:Scheduler has been shut down
+INFO:apscheduler.scheduler:Adding job tentatively -- it will be properly scheduled when the scheduler starts
+INFO:apscheduler.scheduler:Added job "run_scheduler.<locals>.wrapped" to job store "default"
+INFO:apscheduler.scheduler:Scheduler started
+INFO:apscheduler.executors.default:Running job "run_scheduler.<locals>.wrapped (trigger: interval[0:00:00.120000], next run at: 2026-11-29 23:11:33 CST)" (scheduled at 2026-11-29 23:11:33.557739+08:00)
+INFO:apscheduler.executors.default:Job "run_scheduler.<locals>.wrapped (trigger: interval[0:00:00.120000], next run at: 2026-11-29 23:11:33 CST)" executed successfully
+INFO:apscheduler.scheduler:Scheduler has been shut down
+INFO:apscheduler.scheduler:Adding job tentatively -- it will be properly scheduled when the scheduler starts
+INFO:apscheduler.scheduler:Added job "run_scheduler.<locals>.wrapped" to job store "default"
+INFO:apscheduler.scheduler:Scheduler started
+INFO:apscheduler.executors.default:Running job "run_scheduler.<locals>.wrapped (trigger: interval[0:00:00.120000], next run at: 2026-11-29 23:11:33 CST)" (scheduled at 2026-11-29 23:11:33.691387+08:00)
+INFO:apscheduler.executors.default:Job "run_scheduler.<locals>.wrapped (trigger: interval[0:00:00.120000], next run at: 2026-11-29 23:11:33 CST)" executed successfully
+INFO:apscheduler.executors.default:Running job "run_scheduler.<locals>.wrapped (trigger: interval[0:00:00.120000], next run at: 2026-11-29 23:11:33 CST)" (scheduled at 2026-11-29 23:11:33.811387+08:00)
+INFO:apscheduler.executors.default:Job "run_scheduler.<locals>.wrapped (trigger: interval[0:00:00.120000], next run at: 2026-11-29 23:11:33 CST)" executed successfully
+INFO:apscheduler.scheduler:Scheduler has been shut down
+INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：往返列表未解析到含税总价，0 条
+INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：同程 PC 国际往返列表（含税总价），1 条
+INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：往返列表未解析到含税总价，0 条
+WARNING:offline-tongcheng:[tongcheng][intl-rt] 导航异常: TimeoutError
+INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：往返页导航异常，0 条
+INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：往返列表未解析到含税总价，0 条
+INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：往返列表未解析到含税总价，0 条
+INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：同程 PC 国际往返列表（含税总价），1 条
+INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：往返列表未解析到含税总价，0 条
+INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：同程国际往返需登录，0 条
+INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：同程 PC 国际往返列表（含税总价），1 条
+INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：同程国际往返人机验证，0 条
+----------------------------------------------------------------------
+Ran 196 tests in 3.610s
+
+OK (skipped=7)

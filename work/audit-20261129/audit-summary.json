@@ -1,0 +1,76 @@
+{
+  "date": "2026-11-29",
+  "local_head": "a7ddd394ba37f40e0bafb73acb0ace5625f3c8f3",
+  "baselines": {
+    "original_fork": "zhanglong-ustc/flight-price-monitor@781cd2df18d0c83789fb70d56452ede4628706b0",
+    "ported_source": "dengmeiluan/ticket-monitoring@5cfa6723f072dffb603724a23b7a2e13cf82c5d1"
+  },
+  "runs": [
+    {
+      "id": 46239227331,
+      "created_at": "2026-11-29T07:42:32Z",
+      "url": "https://github.com/boluo-tangbao/flight-price-monitor/actions/runs/46239227331",
+      "sha": "a7ddd394ba37f40e0bafb73acb0ace5625f3c8f3"
+    },
+    {
+      "id": 46178774846,
+      "created_at": "2026-11-28T18:59:29Z",
+      "url": "https://github.com/boluo-tangbao/flight-price-monitor/actions/runs/46178774846",
+      "sha": "a7ddd394ba37f40e0bafb73acb0ace5625f3c8f3"
+    },
+    {
+      "id": 46124057929,
+      "created_at": "2026-11-28T08:03:58Z",
+      "url": "https://github.com/boluo-tangbao/flight-price-monitor/actions/runs/46124057929",
+      "sha": "a7ddd394ba37f40e0bafb73acb0ace5625f3c8f3"
+    },
+    {
+      "id": 46060945698,
+      "created_at": "2026-11-27T20:03:16Z",
+      "url": "https://github.com/boluo-tangbao/flight-price-monitor/actions/runs/46060945698",
+      "sha": "a7ddd394ba37f40e0bafb73acb0ace5625f3c8f3"
+    },
+    {
+      "id": 45968489659,
+      "created_at": "2026-11-27T08:48:08Z",
+      "url": "https://github.com/boluo-tangbao/flight-price-monitor/actions/runs/45968489659",
+      "sha": "a7ddd394ba37f40e0bafb73acb0ace5625f3c8f3"
+    },
+    {
+      "id": 45889911831,
+      "created_at": "2026-11-26T20:17:05Z",
+      "url": "https://github.com/boluo-tangbao/flight-price-monitor/actions/runs/45889911831",
+      "sha": "a7ddd394ba37f40e0bafb73acb0ace5625f3c8f3"
+    },
+    {
+      "id": 45784651160,
+      "created_at": "2026-11-26T08:36:50Z",
+      "url": "https://github.com/boluo-tangbao/flight-price-monitor/actions/runs/45784651160",
+      "sha": "a7ddd394ba37f40e0bafb73acb0ace5625f3c8f3"
+    },
+    {
+      "id": 45695770641,
+      "created_at": "2026-11-25T20:31:26Z",
+      "url": "https://github.com/boluo-tangbao/flight-price-monitor/actions/runs/45695770641",
+      "sha": "a7ddd394ba37f40e0bafb73acb0ace5625f3c8f3"
+    },
+    {
+      "id": 45579902562,
+      "created_at": "2026-11-25T08:50:57Z",
+      "url": "https://github.com/boluo-tangbao/flight-price-monitor/actions/runs/45579902562",
+      "sha": "a7ddd394ba37f40e0bafb73acb0ace5625f3c8f3"
+    },
+    {
+      "id": 45490475354,
+      "created_at": "2026-11-24T21:22:41Z",
+      "url": "https://github.com/boluo-tangbao/flight-price-monitor/actions/runs/45490475354",
+      "sha": "a7ddd394ba37f40e0bafb73acb0ace5625f3c8f3"
+    }
+  ],
+  "validation": {
+    "tests": 196,
+    "skipped": 7,
+    "result": "OK after allowing loopback HTTP; initial sandbox failures were WinError 10013"
+  },
+  "scope": "Read-only source and existing cloud run comparison. No new airline requests, production edits, workflow dispatches or messages sent."
+}

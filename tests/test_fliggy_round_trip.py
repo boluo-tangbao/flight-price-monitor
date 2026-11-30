@@ -356,7 +356,8 @@ class FliggyRoundTripTests(unittest.TestCase):
         self.assertEqual(diagnostics["pairs_scanned"], [["NH976", "MM079"]])
         self.assertEqual(diagnostics["baggage_hovers"], 4)
         self.assertEqual([quote.price for quote in quotes], [2865, 3097, 3533, 3858])
-        self.assertEqual([item["ticket_price_cny"] for item in report["ranked_verified"]], [3097])
+        self.assertEqual([item["ticket_price_cny"] for item in report["ranked_verified"]], [3097],
+                         diagnostics["fare_cards"])
         self.assertEqual([item["ticket_price_cny"] for item in report["pending_baggage"]], [3858])
         self.assertEqual(report["platforms"]["fliggy"]["excluded_baggage_purchase_required"], 2)
 

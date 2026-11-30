@@ -1,9 +1,113 @@
 """Read-only private status/RT quote export; never publish sessions or logs."""
 import argparse
+from contextlib import closing
 import json
 import sqlite3
+import sys
 import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from core.collection_trace import RUN_ID, safe_public_url
+
+
+MAX_EVIDENCE_FILE_BYTES = 256 * 1024
+EXECUTION_LABELS = {
+    "completed": "完整", "partial": "部分完成", "failed": "完全失败", "not_run": "未执行",
+}
+
+
+def read_status(db, stale_hours=24, run_id=None):
+    uri = Path(db).resolve().as_uri() + "?mode=ro"
+    status = {"health": [], "round_trip_quotes": []}
+    evidence = {"run_id": run_id, "queries": [], "omitted_queries": 0}
+    if run_id is not None:
+        status.update(run_id=run_id, collection_runs=[])
+    if not Path(db).is_file():
+        return status, evidence
+
+    with closing(sqlite3.connect(uri, uri=True)) as c:
+        c.row_factory = sqlite3.Row
+        tables = {row[0] for row in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "collection_health" not in tables:
+            return status, evidence
+        if run_id is None:
+            status["health"] = [dict(row) for row in c.execute(
+                "SELECT * FROM collection_health ORDER BY query_key")]
+            if "collection_run_details" in tables:
+                summaries = dict(c.execute(
+                    "SELECT h.query_key, d.summary FROM collection_health h JOIN collection_run_details d "
+                    "ON d.collection_id = (SELECT max(r.id) FROM collection_runs r WHERE "
+                    "r.query_key=h.query_key AND r.checked_at=h.checked_at)"))
+                for row in status["health"]:
+                    if summary := summaries.get(row["query_key"]):
+                        row.update(json.loads(summary))
+            status["round_trip_quotes"] = [dict(row) for row in c.execute(
+                "SELECT * FROM round_trip_quotes ORDER BY id DESC LIMIT 100")]
+        elif "collection_run_details" in tables:
+            status["health"] = [dict(row) for row in c.execute(
+                "SELECT h.* FROM collection_health h WHERE EXISTS (SELECT 1 "
+                "FROM collection_runs r JOIN collection_run_details d ON d.collection_id=r.id "
+                "WHERE r.query_key=h.query_key AND r.checked_at=h.checked_at AND d.run_id=?) "
+                "ORDER BY h.query_key", (run_id,))]
+            health = {row["query_key"]: row for row in status["health"]}
+            for row in c.execute(
+                "SELECT r.*,d.summary,d.diagnostics FROM collection_run_details d "
+                "JOIN collection_runs r ON r.id=d.collection_id WHERE d.run_id=? ORDER BY r.id", (run_id,),
+            ):
+                record = dict(row)
+                record.update(json.loads(record.pop("summary")))
+                diagnostic = json.loads(record.pop("diagnostics"))
+                status["collection_runs"].append(record)
+                if record["query_key"] in health:
+                    health[record["query_key"]].update(
+                        (key, record[key]) for key in ("execution", "data", "coverage", "trace_id"))
+                if diagnostic.get("run_id") == run_id:
+                    trace = {**diagnostic, "query_key": record["query_key"],
+                             "platform": json.loads(record["query_key"])[0]}
+                    evidence["queries"].append(trace)
+                    size = len(json.dumps(evidence, ensure_ascii=False, indent=2).encode("utf-8"))
+                    if size > MAX_EVIDENCE_FILE_BYTES - 64:
+                        evidence["queries"].pop()
+                        evidence["omitted_queries"] += 1
+            for row in c.execute(
+                "SELECT q.* FROM collection_run_details d JOIN collection_run_quotes l "
+                "ON l.collection_id=d.collection_id JOIN round_trip_quotes q ON q.id=l.quote_id "
+                "WHERE d.run_id=? ORDER BY q.id DESC LIMIT 100", (run_id,),
+            ):
+                status["round_trip_quotes"].append(
+                    dict(row, source_url=safe_public_url(row["source_url"]), extra="{}"))
+        for row in status["health"]:
+            row["stale"] = time.time() - row["checked_at"] > stale_hours * 3600
+    return status, evidence
+
+
+def actions_summary(status, process_outcome):
+    records = status.get("collection_runs", [])
+    outcome = {"success": "采集步骤正常结束",
+               "skipped": "采集步骤未运行（查看前置步骤）"}.get(
+                   process_outcome, "采集步骤未正常结束（查看步骤日志）")
+    lines = ["## 航班采集结果", "", outcome, ""]
+    if not records:
+        return "\n".join(lines + ["本次运行没有已写入的采集记录。", ""])
+    lines += [
+        "| 平台 | 航线与日期 | 执行结果 | 原始状态 | 列表 / 票价 / 日历 | 两程核实 / 待核实 / 需加购 | 覆盖 |",
+        "| --- | --- | --- | --- | ---: | ---: | --- |",
+    ]
+    for record in records:
+        platform, origin, destination, depart, back = json.loads(record["query_key"])
+        data, coverage = record["data"], record["coverage"]
+        label = EXECUTION_LABELS[record["execution"]]
+        coverage_label = {"complete": "有界扫描完成", "incomplete": "未完成",
+                          "not_started": "未开始", "unknown": "未知"}[coverage["state"]]
+        lines.append(
+            f"| {platform} | {origin}–{destination} {depart} {back} | {label} | `{record['status']}` | "
+            f"{data['list_quotes']} / {data['specific_fares']} / {data['calendar_references']} | "
+            f"{data['both_legs_verified']} / {data['baggage_unverified']} / {data['baggage_purchase_required']} | "
+            f"{coverage_label} |")
+    lines += ["", "阶段、原始原因与覆盖明细见 `collection-status.json` 和 `collection-evidence.json`。", ""]
+    return "\n".join(lines)
 
 
 def main():
@@ -11,18 +115,25 @@ def main():
     ap.add_argument("--db", default="data/prices.db")
     ap.add_argument("--out", default="data/collection-status.json")
     ap.add_argument("--stale-hours", type=float, default=24)
+    ap.add_argument("--run-id")
+    ap.add_argument("--evidence-out")
+    ap.add_argument("--summary")
+    ap.add_argument("--process-outcome", default="")
     args = ap.parse_args()
-    uri = Path(args.db).resolve().as_uri() + "?mode=ro"
-    with sqlite3.connect(uri, uri=True) as c:
-        c.row_factory = sqlite3.Row
-        health = [dict(r) for r in c.execute("SELECT * FROM collection_health ORDER BY query_key")]
-        for row in health:
-            row["stale"] = time.time() - row["checked_at"] > args.stale_hours * 3600
-        quotes = [dict(r) for r in c.execute("SELECT * FROM round_trip_quotes ORDER BY id DESC LIMIT 100")]
+    if args.run_id is not None and not RUN_ID.fullmatch(args.run_id):
+        ap.error("Invalid --run-id")
+    if (args.summary or args.evidence_out) and args.run_id is None:
+        ap.error("--summary and --evidence-out require --run-id")
+    status, evidence = read_status(args.db, args.stale_hours, args.run_id)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"health": health, "round_trip_quotes": quotes},
-                              ensure_ascii=False, indent=2), encoding="utf-8")
+    out.write_text(json.dumps(status, ensure_ascii=False, indent=2), encoding="utf-8")
+    if args.evidence_out:
+        Path(args.evidence_out).write_text(
+            json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
+    if args.summary:
+        with Path(args.summary).open("a", encoding="utf-8") as transcript:
+            transcript.write(actions_summary(status, args.process_outcome))
     print(f"Status written to {out}")
 
 

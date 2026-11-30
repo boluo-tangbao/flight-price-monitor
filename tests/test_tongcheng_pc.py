@@ -1,5 +1,6 @@
 """Offline integration of pinned upstream browser, solver and RT branch."""
 from contextlib import nullcontext, redirect_stdout
+from contextvars import Context
 from io import StringIO
 import json
 import logging
@@ -11,7 +12,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, call, patch
 
-from core.collection import FetchFailure, FetchResult
+from core.collection import FetchFailure, FetchResult, collect, result_summary
 from crawlers.tongcheng_pc import TongchengDesktop
 from crawlers.tongcheng_roundtrip import cloud_report_diagnostics, desktop, fetch_round_trip
 from crawlers.tongcheng_upstream import browser, captcha, challenge
@@ -261,6 +262,31 @@ class UpstreamTests(unittest.TestCase):
         read.assert_not_called()
         self.assertEqual((err.exception.status, str(err.exception)), ("error", "tongcheng_list_http_406"))
         self.assertEqual(self.crawler.round_trip_searches, 1)
+
+    def test_list_406_trace_keeps_http_metadata_and_no_unexecuted_detail_stages(self):
+        self.crawler.config["tongcheng_round_trip_fare_details"] = True
+        reply = response({}, status=406)
+        reply.url += "?token=synthetic-private-token"
+        reply.headers = {"content-type": "text/html; charset=utf-8", "cookie": "synthetic-cookie"}
+        page = Page([reply])
+        emit = page.emit_response
+        page.emit_response = lambda response: Context().run(emit, response)
+        self.crawler.name = "tongcheng"
+        self.crawler.fetch_round_trip = lambda *_: self.run_page(page)
+        result = collect(self.crawler, *TRIP)
+        summary = result_summary(result, "tongcheng", *TRIP)
+        self.assertEqual((result.status, result.evidence), ("error", "tongcheng_list_http_406"))
+        self.assertEqual(summary["execution"], "failed")
+        self.assertEqual(summary["coverage"]["state"], "incomplete")
+        self.assertEqual(summary["data"]["valid_quotes"], 0)
+        events = result.diagnostics["events"]
+        event = next(event for event in events if event.get("http_status") == 406)
+        self.assertEqual(event["location"], {"host": "www.ly.com", "path": "/miflightapi/ts/list"})
+        self.assertEqual(event["response_type"], "text/html")
+        self.assertFalse(any(event["stage"] == "select_outbound" for event in events))
+        self.assertNotIn("synthetic", json.dumps(result.diagnostics))
+        reply.json.assert_not_called()
+        reply.text.assert_not_called()
 
     def test_page_http_rejection_is_blocked(self):
         r = Mock(url="https://www.ly.com/iflight/book1.html", status=403)

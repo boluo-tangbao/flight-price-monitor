@@ -6,6 +6,8 @@ import re
 import time
 import urllib.parse
 
+from core import collection_trace as trace
+
 from .challenge import classify_text
 
 
@@ -31,29 +33,39 @@ class InternationalRoundTrip:
         previous_mobile = self.use_mobile
         self.use_mobile = False
         try:
+            trace.step("browser_init")
             with self.browser(headless=False if self.probe_mode else None) as ctx:
+                trace.step("search_navigation", url=url)
                 page = self.new_page(ctx)
-                page.on("response", capture)
+                page.on("response", trace.bind_callback(capture))
                 started = time.monotonic()
                 nav_error = None
                 try:
-                    page.goto(url, wait_until="domcontentloaded", timeout=45000)
+                    response = page.goto(url, wait_until="domcontentloaded", timeout=45000)
+                    trace.response(response, url)
                 except Exception as error:
                     nav_error = self._exc_status(error)
+                    trace.issue(nav_error, "navigation_error")
                     self.logger.warning("[tongcheng][intl-rt] 导航异常: %s", type(error).__name__)
 
+                trace.page_location(page)
+                trace.step("list_response")
+                trace.page_location(page)
                 deadline = time.monotonic() + 15
                 while time.monotonic() < deadline:
                     try:
                         page.wait_for_timeout(1000)
                     except Exception:
+                        trace.issue("error", "list_wait_interrupted")
                         break
                     rows, done = list_progress()
                     if rows and (done or time.monotonic() > deadline - 7):
                         break
 
                 url_now = page.url
-                rows, _ = list_progress()
+                rows, done = list_progress()
+                trace.note(url=url_now, valid_quotes=rows, list_done=done)
+                trace.step("list_parse", url=url_now, valid_quotes=rows, list_done=done)
                 if rows:
                     type(self).login_suspect = False
                     status = "ok"
@@ -78,6 +90,8 @@ class InternationalRoundTrip:
 
                 self.path_note("往返", status, date=depart, url=url_now, rows=rows,
                                detail=detail, ms=int((time.monotonic() - started) * 1000))
+                if status != "ok":
+                    trace.issue(status, interrupts=False, affects_execution=False)
                 self.logger.info("[tongcheng][intl-rt] %s→%s 返 %s：%s，%d 条",
                                  from_city, to_city, back, detail, rows)
                 self._sleep()

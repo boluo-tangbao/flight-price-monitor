@@ -16,6 +16,7 @@ import httpx
 from playwright.sync_api import Error as BrowserError, TimeoutError as BrowserTimeout, sync_playwright
 
 from core.collection import FetchFailure
+from core import collection_trace as trace
 from core.models import RoundTripQuote
 from .fliggy_fare_details import check_access, read_fare_details
 
@@ -121,8 +122,10 @@ def _fetch_calendar(origin, destination, depart, back, diagnostics):
     except httpx.HTTPError:
         raise FetchFailure("error", "fliggy_calendar_request_failed") from None
     diagnostics["calendar_http_status"] = response.status_code
+    trace.response(response, CALENDAR_URL)
     payload = _decode_calendar(response.text)
     _record_calendar_error(payload, diagnostics)
+    trace.note(business_code=diagnostics.get("calendar_error_code"))
     if response.status_code == 401:
         raise FetchFailure("login_required", "fliggy_calendar_login_required")
     if response.status_code in (403, 429):
@@ -141,6 +144,7 @@ def _fetch_calendar(origin, destination, depart, back, diagnostics):
     if not isinstance(rows, list):
         raise FetchFailure("parse_error", "fliggy_calendar_no_usable_result")
     diagnostics["calendar_rows_seen"] = len(rows)
+    trace.note(candidates=len(rows))
     price = _calendar_price(rows, depart, back, diagnostics)
     if price is None:
         if diagnostics["calendar_matching_date_rows"]:
@@ -186,9 +190,14 @@ def interactive_login(crawler):
 
 def _fetch_desktop(crawler, origin, destination, depart, back, diagnostics):
     url = diagnostics["search_url"]
+    trace.step("browser_init")
     with _desktop_browser(crawler, headless=crawler.headless) as context:
+        trace.step("search_navigation", url=url)
         page = context.new_page()
         response = page.goto(url, wait_until="domcontentloaded", timeout=crawler.timeout_ms)
+        trace.response(response, url)
+        trace.page_location(page)
+        trace.count("searches")
         check_access(page, url, response.status if response is not None else None)
         return read_fare_details(page, (origin, destination, depart, back,
                                        CITY_NAMES[origin], CITY_NAMES[destination], url), diagnostics)
@@ -202,18 +211,28 @@ def fetch_round_trip(crawler, origin, destination, depart, back):
         "search_url": _search_url(origin, destination, depart, back),
     }
     calendar_only = crawler.config.get("fliggy_calendar_only")
+    if calendar_only:
+        trace.plan("fliggy_calendar_only", calendar_requests=1)
+    else:
+        trace.plan("fliggy_fare_sample", calendar_requests=1, searches=1, outbound_limit=4,
+                   returns_per_outbound_limit=2, detail_deadline_seconds=120)
     references = []
+    trace.step("calendar_response", url=CALENDAR_URL)
+    trace.count("calendar_requests")
     try:
         calendar = _fetch_calendar(origin, destination, depart, back, diagnostics)
     except FetchFailure as failure:
+        trace.issue(failure.status, interrupts=bool(calendar_only), affects_execution=bool(calendar_only))
         diagnostics["calendar_outcome"] = failure.status
         diagnostics["calendar_evidence"] = str(failure)
         if calendar_only:
             raise
     else:
+        trace.note(valid_quotes=1)
         diagnostics["calendar_outcome"] = "ok"
         references.append(calendar)
         if calendar_only:
+            trace.complete()
             raise FetchFailure("unverified", "fliggy_calendar_only_baggage_unknown", prices=references)
     try:
         detailed = _fetch_desktop(crawler, origin, destination, depart, back, diagnostics)

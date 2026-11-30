@@ -1,0 +1,450 @@
+{
+  "itinerary": {
+    "origin": "SHA",
+    "destination": "OSA",
+    "depart": "2027-02-15",
+    "return": "2027-02-22",
+    "adults": 1,
+    "cabin": "economy",
+    "budget_cny": 2800.0,
+    "checked_baggage": "both_directions",
+    "checked_baggage_included_in_fare": true
+  },
+  "platforms": {
+    "ctrip": {
+      "status": "timeout",
+      "evidence": "fare_details_expand_return_timeout",
+      "ticket_status": "available",
+      "ticket_quotes": 6,
+      "verified_quotes": 0,
+      "pending_quotes": 6,
+      "rejected_quotes": 0,
+      "excluded_baggage_purchase_required": 0
+    },
+    "tongcheng": {
+      "status": "error",
+      "evidence": "tongcheng_list_http_406",
+      "ticket_status": "unavailable",
+      "ticket_quotes": 0,
+      "verified_quotes": 0,
+      "pending_quotes": 0,
+      "rejected_quotes": 0,
+      "excluded_baggage_purchase_required": 0,
+      "diagnostics": {
+        "browser_mode": "upstream_lifecycle_chromium",
+        "auth_cookie_in_search_context": true,
+        "document_trail": [
+          {
+            "host": "www.ly.com",
+            "path": "/iflight/book1.html",
+            "search_parameter": "matching",
+            "same_search_location": true,
+            "http": 200
+          }
+        ],
+        "final_destination": {
+          "host": "www.ly.com",
+          "path": "other_iflight_page",
+          "search_parameter": "missing",
+          "same_search_location": false
+        },
+        "page_http_status": 200,
+        "list_outcome": "error",
+        "list_response_count": 2,
+        "list_http_statuses": [
+          406
+        ],
+        "list_payload_count": 0,
+        "list_business_codes": [],
+        "offer_rows_seen": 0,
+        "matched_offer_rows": 0,
+        "unrecognized_list_host_count": 0,
+        "search_document_requests": 1
+      }
+    },
+    "fliggy": {
+      "status": "unverified",
+      "evidence": "fliggy_round_trip_fare_cards_unavailable",
+      "ticket_status": "unavailable",
+      "ticket_quotes": 0,
+      "verified_quotes": 0,
+      "pending_quotes": 0,
+      "rejected_quotes": 0,
+      "excluded_baggage_purchase_required": 0
+    }
+  },
+  "best_verified": [],
+  "ranked_verified": [],
+  "ranked_ticket": [
+    {
+      "platform": "ctrip",
+      "flight_no": "NH976",
+      "return_flight_no": "",
+      "outbound_airline": "全日空航空",
+      "return_airline": "",
+      "ticket_price_cny": 2554.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-25 05:23:39",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "NH974",
+      "return_flight_no": "",
+      "outbound_airline": "全日空航空",
+      "return_airline": "",
+      "ticket_price_cny": 2704.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-25 05:23:39",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "9C6575",
+      "return_flight_no": "",
+      "outbound_airline": "春秋航空",
+      "return_airline": "",
+      "ticket_price_cny": 2724.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-25 05:23:39",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "NH976",
+      "return_flight_no": "NH973",
+      "outbound_airline": "全日空航空",
+      "return_airline": "全日空",
+      "ticket_price_cny": 2805.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-25 05:23:39",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "NH976",
+      "return_flight_no": "MM079",
+      "outbound_airline": "全日空航空",
+      "return_airline": "乐桃航空",
+      "ticket_price_cny": 2912.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-25 05:23:39",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "NH976",
+      "return_flight_no": "9C6576",
+      "outbound_airline": "全日空航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 3086.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-25 05:23:39",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    }
+  ],
+  "pending_baggage": [
+    {
+      "platform": "ctrip",
+      "flight_no": "NH976",
+      "return_flight_no": "",
+      "outbound_airline": "全日空航空",
+      "return_airline": "",
+      "ticket_price_cny": 2554.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-25 05:23:39",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "NH974",
+      "return_flight_no": "",
+      "outbound_airline": "全日空航空",
+      "return_airline": "",
+      "ticket_price_cny": 2704.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-25 05:23:39",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "9C6575",
+      "return_flight_no": "",
+      "outbound_airline": "春秋航空",
+      "return_airline": "",
+      "ticket_price_cny": 2724.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-25 05:23:39",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "NH976",
+      "return_flight_no": "NH973",
+      "outbound_airline": "全日空航空",
+      "return_airline": "全日空",
+      "ticket_price_cny": 2805.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-25 05:23:39",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "NH976",
+      "return_flight_no": "MM079",
+      "outbound_airline": "全日空航空",
+      "return_airline": "乐桃航空",
+      "ticket_price_cny": 2912.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-25 05:23:39",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "NH976",
+      "return_flight_no": "9C6576",
+      "outbound_airline": "全日空航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 3086.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-25 05:23:39",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    }
+  ],
+  "platforms_without_complete_comparison": [
+    "ctrip",
+    "tongcheng",
+    "fliggy"
+  ],
+  "pending_at_or_below_best_total": [
+    {
+      "platform": "ctrip",
+      "flight_no": "NH976",
+      "return_flight_no": "",
+      "outbound_airline": "全日空航空",
+      "return_airline": "",
+      "ticket_price_cny": 2554.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-25 05:23:39",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "NH974",
+      "return_flight_no": "",
+      "outbound_airline": "全日空航空",
+      "return_airline": "",
+      "ticket_price_cny": 2704.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-25 05:23:39",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "9C6575",
+      "return_flight_no": "",
+      "outbound_airline": "春秋航空",
+      "return_airline": "",
+      "ticket_price_cny": 2724.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-25 05:23:39",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "NH976",
+      "return_flight_no": "NH973",
+      "outbound_airline": "全日空航空",
+      "return_airline": "全日空",
+      "ticket_price_cny": 2805.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-25 05:23:39",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "NH976",
+      "return_flight_no": "MM079",
+      "outbound_airline": "全日空航空",
+      "return_airline": "乐桃航空",
+      "ticket_price_cny": 2912.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-25 05:23:39",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "NH976",
+      "return_flight_no": "9C6576",
+      "outbound_airline": "全日空航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 3086.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-25 05:23:39",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    }
+  ],
+  "comparison_status": "no_verified_quote"
+}

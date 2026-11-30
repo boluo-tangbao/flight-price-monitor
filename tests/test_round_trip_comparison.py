@@ -14,6 +14,7 @@ from core.models import Route, RoundTripQuote
 from core.round_trip_comparison import compare_round_trips
 from core.storage import PriceStorage
 from main import load_config, make_job
+from scripts.collection_status import read_status
 from scripts.compare_round_trip import main as comparison_main, run_comparison
 
 
@@ -48,13 +49,28 @@ class ComparisonTest(unittest.TestCase):
         with TemporaryDirectory() as temp, patch("main.REGISTRY", registry), patch.dict(os.environ, env):
             cfg["output"]["db_path"] = str(Path(temp) / "prices.db")
             storage = PriceStorage(cfg["output"]["db_path"])
-            make_job(cfg, logger, storage, Alerter(logger, storage=storage), comparison=True, cloud=True)()
-            raw = (Path(temp) / "comparison.json").read_text(encoding="utf-8")
+            export = Path(temp) / "new-export"
+            export.mkdir()
+            (Path(temp) / "comparison.json").write_text("old attempt", encoding="utf-8")
+            with patch.dict(os.environ, FLIGHT_MONITOR_RUN_ID="20261129-2",
+                            FLIGHT_MONITOR_EXPORT_DIR=str(export)):
+                make_job(cfg, logger, storage, Alerter(logger, storage=storage), comparison=True, cloud=True)()
+            raw = (export / "comparison.json").read_text(encoding="utf-8")
+            status, evidence = read_status(storage.db_path, run_id="20261129-2")
+            self.assertEqual((Path(temp) / "comparison.json").read_text(encoding="utf-8"), "old attempt")
         report = json.loads(raw)
         self.assertEqual(calls, ["ctrip", "fliggy"])
         self.assertEqual(report["platforms"]["tongcheng"]["status"], "login_required")
         self.assertEqual(len(report["ranked_ticket"]), 2)
         self.assertNotIn("synthetic-secret", raw)
+        self.assertNotIn("synthetic-secret", json.dumps(evidence))
+        self.assertEqual({item["platform"] for item in evidence["queries"]}, set(providers))
+        self.assertEqual({item["trace_id"] for item in status["collection_runs"]},
+                         {item["diagnostics"]["trace_id"] for item in report["platforms"].values()})
+        session = next(query for query in evidence["queries"] if query["platform"] == "tongcheng")
+        self.assertEqual([event["stage"] for event in session["events"]],
+                         ["session_load", "summary", "termination"])
+        self.assertEqual(report["platforms"]["tongcheng"]["coverage"]["state"], "not_started")
 
     def test_command_lists_ticket_prices_when_no_baggage_total_is_verified(self):
         cfg = load_config(str(Path(__file__).resolve().parents[1] / "config.monitor.yaml"))

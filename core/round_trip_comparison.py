@@ -1,9 +1,37 @@
 """Compare offers from one collection round for one round-trip itinerary."""
-import math
+from copy import deepcopy
+import re
 
-from .airlines import round_trip_airlines
+from .airlines import airline_name, round_trip_airlines
 from .baggage import baggage_total, checked_baggage_labels, requires_baggage_purchase
-from .models import RoundTripQuote
+from .collection import result_summary, valid_round_trip
+from .collection_trace import safe_public_url
+
+
+_RULE_WORDS = re.compile(
+    r"(?:[0-9.,，、 ¥（）×x]|kg|公斤|千克|件|托运|行李|票价已含|加购|待确认|"
+    r"无免费|不含免费|每人|每件|总重|不超过|限重|最多|额度|额)+", re.I)
+
+
+def _export_rule(text):
+    if (text and len(text) <= 80 and _RULE_WORDS.fullmatch(text)
+            and not re.search(r"\d{6,}", text)):
+        return text
+    return None
+
+
+def cloud_comparison_report(report, run_id):
+    exported = deepcopy(report)
+    exported["run_id"] = run_id
+    for row in exported["ranked_ticket"]:
+        # All ranking subsets refer to these same copied rows.
+        row["source_url"] = safe_public_url(row["source_url"])
+        row["outbound_airline"] = airline_name(row["flight_no"])
+        row["fare_baggage_rule"] = _export_rule(row["fare_baggage_rule"])
+        for direction, label in row["checked_baggage"].items():
+            if not _export_rule(label):
+                row["checked_baggage"][direction] = label.partition("（")[0]
+    return exported
 
 
 def comparison_settings(config, registry, override_platforms=None):
@@ -41,17 +69,11 @@ def compare_round_trips(route, depart, back, results):
         ticket_count = 0
         verified_count = pending_count = rejected_count = purchase_required_count = 0
         for quote in result.prices:
-            if (not isinstance(quote, RoundTripQuote) or quote.platform != platform
-                    or (quote.from_city, quote.to_city, quote.depart_date, quote.return_date)
-                    != (route.from_code, route.to_code, depart, back)
-                    or quote.currency != "CNY" or not math.isfinite(quote.price) or quote.price <= 0):
+            if not valid_round_trip(quote, platform, route.from_code, route.to_code, depart, back):
                 rejected_count += 1
                 continue
             offer = quote.baggage_offer or {}
             cabin = offer.get("cabin")
-            if cabin and cabin != "economy":
-                rejected_count += 1
-                continue
             purchase_required = requires_baggage_purchase(quote)
             total = (baggage_total(quote)
                      if not purchase_required and cabin == "economy"
@@ -81,6 +103,7 @@ def compare_round_trips(route, depart, back, results):
                 ranked.append(row)
                 verified_count += 1
         platforms[platform] = {"status": result.status, "evidence": result.evidence,
+                               **result_summary(result, platform, route.from_code, route.to_code, depart, back),
                                "ticket_status": "available" if ticket_count else "unavailable",
                                "ticket_quotes": ticket_count,
                                "verified_quotes": verified_count, "pending_quotes": pending_count,
@@ -97,7 +120,7 @@ def compare_round_trips(route, depart, back, results):
     unresolved = [row for row in pending
                   if best_total is None or row["ticket_price_cny"] <= best_total]
     incomplete = [name for name, details in platforms.items()
-                  if details["status"] not in ("ok", "empty") or not details["verified_quotes"]]
+                  if details["execution"] != "completed" or not details["verified_quotes"]]
     return {
         "itinerary": {"origin": route.from_code, "destination": route.to_code,
                       "depart": depart, "return": back, "adults": 1, "cabin": "economy",

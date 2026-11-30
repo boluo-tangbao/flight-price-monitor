@@ -31,6 +31,9 @@ def run_comparison(route, crawler_config, providers, logger):
     report = compare_round_trips(route, depart, back, results)
     for provider, details in diagnostics.items():
         report["platforms"][provider]["diagnostics"] = details
+    for provider, result in results.items():
+        if result.diagnostics:
+            report["platforms"][provider]["collection_trace"] = result.diagnostics
     return report
 
 
@@ -86,6 +89,7 @@ def main():
         report.pop("pending_at_or_below_best_total", None)
         for status in report.get("platforms", {}).values():
             status.pop("diagnostics", None)
+            status.pop("collection_trace", None)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["best_verified"] or report.get("ranked_ticket") else 2
 

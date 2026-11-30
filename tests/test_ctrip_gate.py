@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from crawlers.ctrip_roundtrip import check_access, build_url, fetch_round_trip
 from crawlers.ctrip import CtripCrawler
-from core.collection import FetchFailure
+from core.collection import FetchFailure, collect, result_summary
 from core.models import RoundTripQuote
 
 
@@ -89,7 +89,7 @@ class LocalPage:
 
 
 class WarmupTests(unittest.TestCase):
-    def run_query(self, page, cookie_batches=None, timeout=35, config=None):
+    def run_query(self, page, cookie_batches=None, timeout=35, config=None, capture=False):
         crawler = CtripCrawler({"timeout_seconds": timeout, **(config or {})}, logging.getLogger("warmup-test"))
         self.crawler = crawler
         batches = iter(cookie_batches or [[{"name": "cticket", "value": "synthetic"}]])
@@ -105,6 +105,8 @@ class WarmupTests(unittest.TestCase):
             yield context
         with patch.object(crawler, "browser", browser), patch.object(crawler, "new_page", return_value=page):
             try:
+                if capture:
+                    return collect(crawler, "SHA", "OSA", "2027-02-15", "2027-02-22")
                 return fetch_round_trip(crawler, "SHA", "OSA", "2027-02-15", "2027-02-22")
             finally:
                 self.assertTrue(crawler.use_mobile)
@@ -118,6 +120,19 @@ class WarmupTests(unittest.TestCase):
         self.assertEqual(self.crawler.round_trip_diagnostics,
                          {"homepage_visits": 1, "search_visits": 1,
                           "warmup_cookie_present": True})
+
+    def test_list_only_coverage_is_complete_without_claiming_fare_or_baggage_read(self):
+        result = self.run_query(LocalPage(), capture=True)
+        summary = result_summary(result, "ctrip", "SHA", "OSA", "2027-02-15", "2027-02-22")
+        self.assertEqual(summary["coverage"]["scope"], "ctrip_list")
+        self.assertEqual(summary["coverage"]["state"], "complete")
+        self.assertEqual(summary["data"]["list_quotes"], 1)
+        self.assertEqual(summary["data"]["both_legs_verified"], 0)
+        events = result.diagnostics["events"]
+        self.assertEqual([e["stage"] for e in events],
+                         ["browser_init", "warmup", "search_navigation", "list_response",
+                          "list_parse", "summary", "termination"])
+        self.assertTrue(events[1]["cookie_readiness_observed"])
 
     def test_comparison_keeps_initial_list_price_if_detail_fails(self):
         page = LocalPage()

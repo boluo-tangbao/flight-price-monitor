@@ -43,6 +43,11 @@ jobs:
             exit 1
           fi
       - uses: actions/checkout@v4
+      - name: Prepare current-run export directory
+        run: |
+          export_dir="$(mktemp -d "$RUNNER_TEMP/flight-monitor.XXXXXX")"
+          echo "FLIGHT_MONITOR_EXPORT_DIR=$export_dir" >> "$GITHUB_ENV"
+          echo "FLIGHT_MONITOR_RUN_ID=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -56,6 +61,7 @@ jobs:
           key: flight-db-v2-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: flight-db-v2-${{ github.ref_name }}-
       - name: Query configured Shanghai Osaka round trip once
+        id: collect
         env:
           COMPARISON: ${{ inputs.preview_comparison == true || vars.FLIGHT_MONITOR_COMPARISON_ENABLED == 'true' }}
           TONGCHENG_ONLY: ${{ inputs.preview_comparison == true && inputs.preview_platform == 'tongcheng' }}
@@ -73,18 +79,24 @@ jobs:
           fi
         timeout-minutes: 10
       - name: Export status
-        if: always()
+        if: ${{ always() && env.FLIGHT_MONITOR_EXPORT_DIR != '' }}
+        env:
+          PROCESS_OUTCOME: ${{ steps.collect.outcome }}
         run: |
-          if [ -f data/prices.db ]; then python scripts/collection_status.py; fi
+          python scripts/collection_status.py --run-id "$FLIGHT_MONITOR_RUN_ID" \
+            --out "$FLIGHT_MONITOR_EXPORT_DIR/collection-status.json" \
+            --evidence-out "$FLIGHT_MONITOR_EXPORT_DIR/collection-evidence.json" \
+            --summary "$GITHUB_STEP_SUMMARY" --process-outcome "$PROCESS_OUTCOME"
       - uses: actions/cache/save@v4
         if: ${{ always() && inputs.preview_comparison != true }}
         with:
           path: data/prices.db
           key: flight-db-v2-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && env.FLIGHT_MONITOR_EXPORT_DIR != '' }}
         with:
           name: collection-status
           path: |
-            data/collection-status.json
-            data/comparison.json
+            ${{ env.FLIGHT_MONITOR_EXPORT_DIR }}/collection-status.json
+            ${{ env.FLIGHT_MONITOR_EXPORT_DIR }}/collection-evidence.json
+            ${{ env.FLIGHT_MONITOR_EXPORT_DIR }}/comparison.json

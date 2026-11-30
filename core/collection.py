@@ -1,7 +1,12 @@
 """Query outcomes: an unexplained empty legacy result is never evidence of no seats."""
 from dataclasses import dataclass, field
 import logging
+import math
 import time
+
+from .baggage import checked_baggage_labels, requires_baggage_purchase
+from .collection_trace import ACTIVE, CollectionTrace
+from .models import RoundTripQuote
 
 
 @dataclass
@@ -9,6 +14,92 @@ class FetchResult:
     status: str
     prices: list = field(default_factory=list)
     evidence: str = ""
+    coverage: dict = field(default_factory=dict)
+    diagnostics: dict = field(default_factory=dict, repr=False)
+    execution_gaps: bool = field(default=False, repr=False)
+
+
+def valid_round_trip(quote, platform, origin, destination, depart, back):
+    return (isinstance(quote, RoundTripQuote) and quote.platform == platform
+            and (quote.from_city, quote.to_city, quote.depart_date, quote.return_date)
+            == (origin, destination, depart, back)
+            and quote.currency == "CNY" and math.isfinite(quote.price) and quote.price > 0
+            and ((quote.baggage_offer or {}).get("cabin") or "economy") == "economy")
+
+
+def result_summary(result, platform, origin, destination, depart, back):
+    rows = [
+        quote for quote in result.prices
+        if not back or valid_round_trip(quote, platform, origin, destination, depart, back)
+    ]
+    data = dict(valid_quotes=len(rows), list_quotes=0, specific_fares=0, calendar_references=0,
+                both_legs_verified=0, baggage_unverified=0, baggage_purchase_required=0)
+    if back:
+        for quote in rows:
+            if quote.price_basis == "fliggy_calendar_round_trip_tax":
+                data["calendar_references"] += 1
+                continue
+            if quote.price_basis in ("selected_round_trip_tax", "fliggy_selected_round_trip_tax"):
+                data["specific_fares"] += 1
+            else:
+                data["list_quotes"] += 1
+            verified = "待确认" not in checked_baggage_labels(quote).values()
+            data["both_legs_verified" if verified else "baggage_unverified"] += 1
+            data["baggage_purchase_required"] += requires_baggage_purchase(quote)
+
+    coverage = result.coverage or {"scope": "unknown", "planned": {}, "actual": {},
+                                   "state": "unknown", "termination_reasons": []}
+    if result.status in ("unsupported", "skipped"):
+        execution = "not_run"
+    elif (result.status in ("ok", "empty") and not result.execution_gaps
+          and coverage["state"] != "incomplete"):
+        execution = "completed"
+    else:
+        execution = "partial" if rows else "failed"
+    return {"execution": execution, "data": data, "coverage": coverage,
+            "trace_id": result.diagnostics.get("trace_id")}
+
+
+def _attach_trace(result, trace, platform, origin, destination, depart, back):
+    try:
+        reasons = trace.interruptions.copy()
+        if (not trace.finished and result.status not in ("ok", "empty", "skipped", "unsupported")
+                and result.status not in reasons):
+            reasons.append(result.status)
+        if (trace.current and trace.current["result"] == "ok" and result.status != "ok"
+                and (not trace.finished or result.status == "empty")):
+            trace.current["result"] = result.status
+        result.coverage = {
+            "scope": trace.scope, "planned": trace.limits, "actual": trace.actual,
+            "state": ("not_started" if result.status in ("skipped", "unsupported") or
+                      (result.status == "login_required" and trace.events
+                       and trace.events[-1]["stage"] == "session_load"
+                       and trace.events[-1]["result"] == "login_required")
+                      else "incomplete" if reasons else
+                      "complete" if trace.finished else "unknown"),
+            "termination_reasons": reasons,
+        }
+        result.execution_gaps = trace.gaps
+        summary = result_summary(result, platform, origin, destination, depart, back)
+        result.diagnostics = trace.finish(summary["execution"], summary["data"]["valid_quotes"])
+    except Exception:
+        # A trace failure leaves the original outcome and all retained prices usable.
+        pass
+    return result
+
+
+def session_failure(platform, origin, destination, depart, back, evidence, run_id=None,
+                    session_event=None):
+    result = FetchResult("login_required", evidence=evidence)
+    try:
+        trace = CollectionTrace(run_id)
+        trace.scope = "round_trip_query" if back else "one_way_query"
+        trace.limits = {"searches": 1}
+        if session_event:
+            trace.events.append(session_event)
+        return _attach_trace(result, trace, platform, origin, destination, depart, back)
+    except Exception:
+        return result
 
 
 class FetchFailure(Exception):
@@ -33,7 +124,7 @@ class _Signals(logging.Handler):
             self.statuses.append("error")
 
 
-def collect(crawler, fc, tc, date, return_date=""):
+def _fetch(crawler, fc, tc, date, return_date=""):
     start = time.monotonic()
     signals = _Signals()
     crawler.logger.addHandler(signals)
@@ -59,3 +150,20 @@ def collect(crawler, fc, tc, date, return_date=""):
     finally:
         crawler.logger.removeHandler(signals)
         crawler.last_elapsed_ms = int((time.monotonic() - start) * 1000)
+
+
+def collect(crawler, fc, tc, date, return_date="", *, run_id=None, session_event=None):
+    if not return_date and run_id is None:
+        return _fetch(crawler, fc, tc, date, return_date)
+    try:
+        trace = CollectionTrace(run_id)
+    except Exception:
+        return _fetch(crawler, fc, tc, date, return_date)
+    if session_event:
+        trace.events.append(session_event)
+    token = ACTIVE.set(trace)
+    try:
+        result = _fetch(crawler, fc, tc, date, return_date)
+        return _attach_trace(result, trace, getattr(crawler, "name", ""), fc, tc, date, return_date)
+    finally:
+        ACTIVE.reset(token)

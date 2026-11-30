@@ -430,7 +430,9 @@ CABIN_NAME = re.compile(r'高端经济舱|超级经济舱|经济舱|商务舱|�
 
 
 def _inspect_fare_rows(page, fares, original, check, wait, check_access, diagnostics, deadline,
-                       inventory=None, fare_group=None):
+                       inventory=None, fare_group=None, retained=None):
+    from core import collection_trace as trace
+
     candidates = []
     rejections = Counter()
     for fare in fares.all():
@@ -460,24 +462,38 @@ def _inspect_fare_rows(page, fares, original, check, wait, check_access, diagnos
 
     diagnostics['detail_fares_seen'] = diagnostics.get('detail_fares_seen', 0) + fares.count()
     diagnostics['detail_plain_fares'] = diagnostics.get('detail_plain_fares', 0) + len(candidates)
+    trace.note(fare_rows=len(candidates) + sum(rejections.values()), valid_quotes=len(candidates))
     rejections.update(diagnostics.get('detail_fare_rejections', {}))
     diagnostics['detail_fare_rejections'] = dict(rejections)
+    trace.plan_count("fares_targeted", len(candidates))
 
     detailed = []
     best_total = None
     for price, fare, text, note, legs, row in sorted(candidates, key=lambda candidate: candidate[0]):
+        trace.step("read_checked_baggage", flight_no=original.flight_no,
+                   return_flight_no=original.return_flight_no, price_cny=price)
         timed_out = time.monotonic() >= deadline
+        interruption = None
         if inventory is None and (timed_out or (best_total is not None and price > best_total)):
             break
         if not timed_out and not DIRECTIONS.keys() <= legs.keys():
-            check()
-            diagnostics['detail_stage'] = 'baggage_popup'
             try:
-                for leg, rule in _panel_baggage(page, fare, wait, diagnostics, check_access,
-                                                known_legs=legs, deadline=deadline).items():
-                    legs.setdefault(leg, rule)
-            except BrowserTimeout:
-                diagnostics['detail_baggage_timeout'] = True
+                check()
+                diagnostics['detail_stage'] = 'baggage_popup'
+                try:
+                    for leg, rule in _panel_baggage(page, fare, wait, diagnostics, check_access,
+                                                    known_legs=legs, deadline=deadline).items():
+                        legs.setdefault(leg, rule)
+                except BrowserTimeout:
+                    diagnostics['detail_baggage_timeout'] = True
+            except (FetchFailure, BrowserTimeout) as error:
+                interruption = error
+        if timed_out and not DIRECTIONS.keys() <= legs.keys():
+            trace.issue("timeout", "fare_scan_deadline")
+        elif not DIRECTIONS.keys() <= legs.keys():
+            trace.issue("unverified", "rules_missing", interrupts=False)
+        trace.baggage_observation(legs)
+        trace.count("fares_scanned")
         offer = {'itinerary_confirmed': True, 'tax_inclusive_ticket_confirmed': True,
                  'cabin': 'economy', **legs}
         if note:
@@ -489,6 +505,10 @@ def _inspect_fare_rows(page, fares, original, check, wait, check_access, diagnos
                 'baggage_offer': offer,
                 'refund_rule': '不得退改' if '不得退改' in text else '以页面规则为准'}, ensure_ascii=False))
         detailed.append(quote)
+        if retained is not None:
+            retained.append(quote)
+        if interruption:
+            raise interruption
         total = baggage_total(quote)
         if row is not None:
             row['checked_baggage'] = checked_baggage_labels(quote)
@@ -577,9 +597,31 @@ def _current_fare_tab(labels, rows):
     return candidates[0] if len(candidates) == 1 else None
 
 
+INVENTORY_PAIR_LIMIT = 8
+
+
 def read_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
-                        preferred_pair=None, current_quotes=None, pair_limit=8):
+                        preferred_pair=None, current_quotes=None, pair_limit=INVENTORY_PAIR_LIMIT):
     """Inspect the available fare cards in one round-trip search document."""
+    detailed = []
+    try:
+        return _scan_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
+                                    preferred_pair, current_quotes, pair_limit, detailed)
+    except FetchFailure as failure:
+        if failure.status in ("blocked", "timeout", "login_required"):
+            known = {(q.flight_no, q.return_flight_no, q.price, q.price_basis) for q in failure.prices}
+            failure.prices.extend(q for q in detailed
+                                  if (q.flight_no, q.return_flight_no, q.price, q.price_basis) not in known)
+        raise
+    except BrowserTimeout:
+        raise FetchFailure("timeout", "tongcheng_detail_" + diagnostics.get("detail_stage", "unknown"),
+                           prices=detailed or sorted(fallback, key=lambda q: q.price)[:3]) from None
+
+
+def _scan_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
+                         preferred_pair, current_quotes, pair_limit, detailed):
+    from core import collection_trace as trace
+
     origin, destination, depart, back, source_url = itinerary
     deadline = time.monotonic() + 150
     diagnostics['detail_probe_version'] = 2
@@ -589,10 +631,10 @@ def read_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
     scanned = diagnostics['detail_pairs_scanned'] = []
     inventory = diagnostics['detail_fare_inventory'] = []
     transitions = diagnostics['detail_return_transitions'] = []
-    detailed = []
     limit = diagnostics['detail_pair_limit']
 
     def check():
+        trace.page_location(page)
         check_access(page.url, page.inner_text('body', timeout=ACTION_MS))
         if not _same_search(page.url, source_url):
             raise FetchFailure('parse_error', 'tongcheng_detail_search_changed', prices=detailed)
@@ -636,7 +678,10 @@ def read_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
                 listed[key] = row
         return listed
 
+    trace.step("select_outbound")
     outbound_records = wait(outbound_ready)
+    trace.note(candidates=diagnostics.get('detail_visible_outbound_cards', 0),
+               scanned=diagnostics.get('detail_visible_flight_cards', 0))
     listed = listed_pairs()
     if preferred_pair:
         requested_pair = tuple(map(_card_number, preferred_pair))
@@ -665,14 +710,20 @@ def read_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
             targets.setdefault(outward, [])
     diagnostics['detail_planned_pairs'] = [[outward, inward] for outward, group in targets.items()
                                            for inward in group]
+    trace.plan_count("listed_pairs_targeted", len(diagnostics['detail_planned_pairs']))
 
     on_return_page = False
     for index, (outward, wanted) in enumerate(targets.items()):
-        if len(attempted) >= limit or time.monotonic() >= deadline:
+        if len(attempted) >= limit:
+            break
+        trace.step("select_outbound", flight_no=outward)
+        if time.monotonic() >= deadline:
+            trace.issue("timeout", "detail_deadline")
             break
         if on_return_page:
             if reselect.count() != 1:
                 diagnostics['detail_coverage_limit'] = 'outbound_reselect_unavailable'
+                trace.issue("unverified", "outbound_reselect_unavailable")
                 break
             check()
             reselect.click(timeout=ACTION_MS)
@@ -680,13 +731,16 @@ def read_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
             if not wait(lambda: not reselect.count() and not return_heading.count()
                         and not remaining_outbounds.isdisjoint(_flight_cards(flight_cards))):
                 diagnostics['detail_coverage_limit'] = 'outbound_list_not_restored'
+                trace.issue("unverified", "outbound_list_not_restored")
                 break
             on_return_page = False
         outbound = flight_cards.filter(has_text=flight_pattern(outward))
         if outbound.count() != 1:
+            trace.issue("unverified", "outbound_card_not_matched")
             continue
         action = _flight_action(outbound, page, SELECT_OUTBOUND)
         if action.count() != 1:
+            trace.issue("unverified", "outbound_selection_control_not_matched")
             diagnostics['detail_outbound_action_unmatched'] = diagnostics.get('detail_outbound_action_unmatched', 0) + 1
             if preferred_pair:
                 raise FetchFailure('parse_error', 'tongcheng_outbound_selection_control_not_matched', prices=fallback)
@@ -695,6 +749,8 @@ def read_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
         diagnostics['detail_selected_outbound'] = outward
         check()
         action.click(timeout=ACTION_MS)
+        trace.count("outbounds_selected")
+        trace.step("select_return", flight_no=outward)
         transition = {'outbound': outward}
         transitions.append(transition)
 
@@ -730,7 +786,10 @@ def read_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
         transition['reselect_visible'] = can_reselect
         on_return_page = bool(available or can_reselect or transition.get('return_heading_visible')
                               or transition.get('known_return_cards'))
+        trace.note(candidates=len(available or ()),
+                   return_heading_visible=transition.get('return_heading_visible'))
         if not available:
+            trace.issue("unverified", "return_list_unavailable")
             transition['status'] = 'return_list_unavailable'
             diagnostics.setdefault('detail_coverage_limit', 'return_list_unavailable')
             continue
@@ -738,6 +797,8 @@ def read_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
         diagnostics['detail_return_quote_candidates'] = len(available)
         shown = listed_pairs()
         priority = [number for number in wanted if number in available]
+        if len(priority) < len(wanted):
+            trace.issue("unverified", "planned_return_card_missing")
         if not preferred_pair:
             def price_for(number):
                 listed_quote = shown.get((outward, number))
@@ -749,29 +810,41 @@ def read_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
             reserved = sum(len(group) for group in list(targets.values())[index + 1:])
             if reserved and reselect.count() != 1:
                 diagnostics['detail_coverage_limit'] = 'outbound_reselect_unavailable'
+                trace.issue("unverified", "outbound_reselect_unavailable")
                 reserved = 0
             priority.extend(others[:max(0, limit - len(attempted) - len(priority) - reserved)])
+        trace.plan_count("pairs_targeted", min(len(priority), max(0, limit - len(attempted))))
 
         for inward in priority:
-            if len(attempted) >= limit or time.monotonic() >= deadline:
+            if len(attempted) >= limit:
+                break
+            flight_pair = {"flight_no": outward, "return_flight_no": inward}
+            trace.step("select_return", **flight_pair)
+            if time.monotonic() >= deadline:
+                trace.issue("timeout", "detail_deadline")
                 break
             check()
             pair = [outward, inward]
             attempted.append(pair)
+            trace.count("pairs_attempted")
             inbound = flight_cards.filter(has_text=flight_pattern(inward))
             if inbound.count() != 1:
+                trace.issue("unverified", "return_card_not_matched")
                 continue
             diagnostics['detail_stage'] = 'fare_cards'
             try:
+                trace.step("expand_fares", **flight_pair)
                 container = _visible_fare_container(inbound, page)
                 if not container.count() and not _flight_action(inbound, page, collapse).count():
                     action = _flight_action(inbound, page, OPEN_RETURN_FARES)
                     if action.count() != 1:
+                        trace.issue("unverified", "return_fare_control_not_matched")
                         diagnostics['detail_return_action_unmatched'] = diagnostics.get(
                             'detail_return_action_unmatched', 0) + 1
                         continue
                     action.click(timeout=ACTION_MS)
                 if not wait(lambda: container.count() == 1):
+                    trace.issue("unverified", "fare_panel_unavailable")
                     diagnostics['detail_fare_panel_missing'] = diagnostics.get(
                         'detail_fare_panel_missing', 0) + 1
                     continue
@@ -780,6 +853,7 @@ def read_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
                     original = RoundTripQuote('tongcheng', origin, destination, depart, 0,
                         flight_no=outward, return_date=back, return_flight_no=inward, source_url=source_url)
                 scanned.append(pair)
+                trace.count("pairs_scanned")
                 scan_deadline = min(deadline, time.monotonic() + 12)
                 fares = container.locator('.pro-item-box:visible')
                 tabs = container.get_by_text(CABIN_TAB).and_(page.locator(':visible:not(.pro-item-box *)'))
@@ -789,19 +863,24 @@ def read_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
                 current_tab = active_labels[0] if len(active_labels) == 1 else _current_fare_tab(
                     tab_labels, initial_rows)
                 seen = {initial_rows}
-                detailed.extend(_inspect_fare_rows(page, fares, original, check, wait, check_access,
-                                                   diagnostics, scan_deadline, inventory, current_tab))
+                trace.note(fare_rows=len(initial_rows))
+                trace.step("read_fare_prices", **flight_pair)
+                _inspect_fare_rows(page, fares, original, check, wait, check_access,
+                                   diagnostics, scan_deadline, inventory, current_tab, detailed)
                 for label in tab_labels:
                     if time.monotonic() >= deadline:
+                        trace.issue("timeout", "detail_deadline")
                         break
                     tab = tabs.and_(page.get_by_text(label, exact=True))
                     if (label == current_tab or tab.count() != 1
                             or tab.get_attribute('aria-selected', timeout=ACTION_MS) == 'true'):
                         continue
+                    trace.step("expand_fares", **flight_pair)
                     check()
                     try:
                         tab.click(timeout=ACTION_MS)
                     except BrowserTimeout:
+                        trace.issue("timeout", "fare_tab_timeout")
                         diagnostics['detail_fare_tab_timeouts'] = diagnostics.get('detail_fare_tab_timeouts', 0) + 1
                         continue
 
@@ -812,9 +891,13 @@ def read_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
                     current = wait(new_tab_rows, 2)
                     if current:
                         seen.add(current)
-                        detailed.extend(_inspect_fare_rows(page, fares, original, check, wait, check_access,
-                                                           diagnostics, scan_deadline, inventory, label))
+                        trace.step("read_fare_prices", **flight_pair)
+                        _inspect_fare_rows(page, fares, original, check, wait, check_access,
+                                           diagnostics, scan_deadline, inventory, label, detailed)
+                    else:
+                        trace.issue("unverified", "fare_tab_rows_unavailable")
             except BrowserTimeout:
+                trace.issue("timeout", "pair_timeout")
                 diagnostics['detail_pair_timeouts'] = diagnostics.get('detail_pair_timeouts', 0) + 1
 
     diagnostics['detail_lowest_display_fares'] = sorted(
@@ -838,6 +921,7 @@ def read_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
         raise FetchFailure('parse_error', evidence, prices=fallback)
     if not detailed:
         raise FetchFailure('parse_error', 'tongcheng_fare_inventory_without_verified_economy_price', prices=fallback)
+    trace.complete()
     return detailed
 
 

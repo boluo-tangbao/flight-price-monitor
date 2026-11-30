@@ -10,6 +10,9 @@ import json
 import sys
 import os
 from pathlib import Path
+from datetime import date as Date, datetime, timezone
+from time import monotonic
+from uuid import uuid4
 
 import yaml
 
@@ -20,11 +23,12 @@ from core.alerter import Alerter
 from core.scheduler import run_scheduler
 from core.notifier import build_notifier
 from crawlers import REGISTRY
-from core.collection import collect, FetchFailure, FetchResult
+from core.collection import collect, FetchFailure, session_failure
+from core.collection_trace import RUN_ID
 from core.cloud_session import decode_state, detach_cloud_states
 from core.health import HealthMonitor
-from core.round_trip_comparison import compare_round_trips, comparison_settings, validate_comparison_route
-from datetime import date as Date
+from core.round_trip_comparison import (cloud_comparison_report, compare_round_trips,
+                                       comparison_settings, validate_comparison_route)
 
 
 def load_config(path: str) -> dict:
@@ -70,6 +74,7 @@ def make_job(cfg: dict, logger, storage: PriceStorage, alerter: Alerter, *,
         platforms, crawler_cfg = comparison_settings(cfg, REGISTRY, [cloud_platform] if cloud_platform else None)
     cloud_state = detach_cloud_states() if cloud else {}
     cloud_errors = {}
+    session_events = {}
     if cloud:
         crawler_cfg.update(headless=True, pc_browser_channel="chromium",
                            tongcheng_pc_browser_channel="chromium", fliggy_pc_browser_channel="chromium")
@@ -83,6 +88,8 @@ def make_job(cfg: dict, logger, storage: PriceStorage, alerter: Alerter, *,
             continue
         crawler = cls(crawler_cfg, logger)
         if cloud:
+            started = monotonic()
+            started_at = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
             encoded = cloud_state.pop(name, "")
             if not encoded:
                 cloud_errors[name] = "cloud_session_missing_no_request"
@@ -91,9 +98,19 @@ def make_job(cfg: dict, logger, storage: PriceStorage, alerter: Alerter, *,
                     crawler.cloud_storage_state = decode_state(encoded, platform=name)
                 except FetchFailure:
                     cloud_errors[name] = "cloud_session_invalid_or_expired_no_request"
+            session_events[name] = {
+                "stage": "session_load", "started_at": started_at,
+                "ended_at": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+                "elapsed_ms": int((monotonic() - started) * 1000),
+                "result": "login_required" if name in cloud_errors else "ok",
+            }
+            if name in cloud_errors:
+                session_events[name]["reason"] = cloud_errors[name]
         crawlers.append(crawler)
 
     def job():
+        requested_run = os.environ.get("FLIGHT_MONITOR_RUN_ID", "")
+        run_id = requested_run if RUN_ID.fullmatch(requested_run) else uuid4().hex
         logger.info("===== 开始一轮抓取 =====")
         for route in routes:
             all_prices = []
@@ -102,18 +119,21 @@ def make_job(cfg: dict, logger, storage: PriceStorage, alerter: Alerter, *,
                 for date in route.dates:
                     for ret in (route.return_dates or [""]):
                         if c.name in cloud_errors:
-                            result = FetchResult("login_required", evidence=cloud_errors[c.name])
+                            result = session_failure(c.name, route.from_code, route.to_code, str(date), ret,
+                                                     cloud_errors[c.name], run_id, session_events[c.name])
                             elapsed_ms = 0
                         else:
-                            result = collect(c, route.from_code, route.to_code, str(date), ret)
+                            result = collect(c, route.from_code, route.to_code, str(date), ret,
+                                             run_id=run_id, session_event=session_events.get(c.name))
                             elapsed_ms = c.last_elapsed_ms
-                        health.record(c.name, route, str(date), ret, result, elapsed_ms)
+                        collection_id = health.record(c.name, route, str(date), ret, result, elapsed_ms,
+                                                      run_id=run_id)
                         logger.info("[采集状态] %s %s->%s %s 返=%s %s (%dms)",
                                     c.name, route.from_code, route.to_code, date, ret,
                                     result.status, elapsed_ms)
                         if ret:
                             for quote in result.prices:
-                                health.save_round_trip(quote)
+                                health.save_round_trip(quote, collection_id)
                             if comparison:
                                 round_results[c.name] = result
                             elif route.checked_baggage_required and crawler_cfg.get("round_trip_fare_details") is True:
@@ -127,13 +147,19 @@ def make_job(cfg: dict, logger, storage: PriceStorage, alerter: Alerter, *,
             if comparison:
                 report = compare_round_trips(route, route.dates[0], route.return_dates[0], round_results)
                 if cloud:
+                    exported = cloud_comparison_report(report, run_id)
+                    for name, outcome in exported["platforms"].items():
+                        outcome["diagnostics"] = {"run_id": run_id, "trace_id": outcome["trace_id"],
+                                                  "file": "collection-evidence.json"}
                     if "tongcheng" in report["platforms"]:
                         from crawlers.tongcheng_roundtrip import cloud_report_diagnostics
                         tongcheng = next(c for c in crawlers if c.name == "tongcheng")
-                        report["platforms"]["tongcheng"]["diagnostics"] = cloud_report_diagnostics(
-                            getattr(tongcheng, "round_trip_diagnostics", {}))
-                    out = Path(cfg.get("output", {}).get("db_path", "data/prices.db")).with_name("comparison.json")
-                    out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+                        exported["platforms"]["tongcheng"]["diagnostics"].update(
+                            cloud_report_diagnostics(getattr(tongcheng, "round_trip_diagnostics", {})))
+                    directory = Path(os.environ.get("FLIGHT_MONITOR_EXPORT_DIR") or
+                                     Path(storage.db_path).parent)
+                    out = directory / "comparison.json"
+                    out.write_text(json.dumps(exported, ensure_ascii=False, indent=2), encoding="utf-8")
                 alerter.report_joint_round_trip(route, report)
             else:
                 alerter.check_and_alert(route, all_prices)

@@ -1,0 +1,712 @@
+{
+  "itinerary": {
+    "origin": "SHA",
+    "destination": "OSA",
+    "depart": "2027-02-15",
+    "return": "2027-02-22",
+    "adults": 1,
+    "cabin": "economy",
+    "budget_cny": 2800.0,
+    "checked_baggage": "both_directions",
+    "checked_baggage_included_in_fare": true
+  },
+  "platforms": {
+    "ctrip": {
+      "status": "parse_error",
+      "evidence": "fare_baggage_rules_incomplete",
+      "ticket_status": "available",
+      "ticket_quotes": 9,
+      "verified_quotes": 2,
+      "pending_quotes": 4,
+      "rejected_quotes": 0,
+      "excluded_baggage_purchase_required": 3
+    },
+    "tongcheng": {
+      "status": "error",
+      "evidence": "tongcheng_list_http_406",
+      "ticket_status": "unavailable",
+      "ticket_quotes": 0,
+      "verified_quotes": 0,
+      "pending_quotes": 0,
+      "rejected_quotes": 0,
+      "excluded_baggage_purchase_required": 0,
+      "diagnostics": {
+        "browser_mode": "upstream_lifecycle_chromium",
+        "auth_cookie_in_search_context": true,
+        "document_trail": [
+          {
+            "host": "www.ly.com",
+            "path": "/iflight/book1.html",
+            "search_parameter": "matching",
+            "same_search_location": true,
+            "http": 200
+          }
+        ],
+        "final_destination": {
+          "host": "www.ly.com",
+          "path": "other_iflight_page",
+          "search_parameter": "missing",
+          "same_search_location": false
+        },
+        "page_http_status": 200,
+        "list_outcome": "error",
+        "list_response_count": 2,
+        "list_http_statuses": [
+          406
+        ],
+        "list_payload_count": 0,
+        "list_business_codes": [],
+        "offer_rows_seen": 0,
+        "matched_offer_rows": 0,
+        "unrecognized_list_host_count": 0,
+        "search_document_requests": 1
+      }
+    },
+    "fliggy": {
+      "status": "blocked",
+      "evidence": "fliggy_desktop_verification_required",
+      "ticket_status": "available",
+      "ticket_quotes": 8,
+      "verified_quotes": 4,
+      "pending_quotes": 0,
+      "rejected_quotes": 0,
+      "excluded_baggage_purchase_required": 4
+    }
+  },
+  "best_verified": [
+    {
+      "platform": "fliggy",
+      "flight_no": "NH976",
+      "return_flight_no": "NH973",
+      "outbound_airline": "全日空",
+      "return_airline": "全日空",
+      "ticket_price_cny": 2805.0,
+      "price_basis": "fliggy_selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "票价已含（2件，每件 23 kg）",
+        "inbound": "票价已含（2件，每件 23 kg）"
+      },
+      "checked_baggage_status": "included",
+      "fare_baggage_rule": null,
+      "cabin_verified": true,
+      "total_with_baggage_cny": 2805.0,
+      "within_budget": false,
+      "fetched_at": "2026-11-26 04:33:28",
+      "source_url": "https://sijipiao.fliggy.com/ie/flight_search_result.htm?tripType=1&depCity=SHA&arrCity=OSA&depCityName=%E4%B8%8A%E6%B5%B7&arrCityName=%E5%A4%A7%E9%98%AA&depDate=2027-02-15&arrDate=2027-02-22"
+    }
+  ],
+  "ranked_verified": [
+    {
+      "platform": "fliggy",
+      "flight_no": "NH976",
+      "return_flight_no": "NH973",
+      "outbound_airline": "全日空",
+      "return_airline": "全日空",
+      "ticket_price_cny": 2805.0,
+      "price_basis": "fliggy_selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "票价已含（2件，每件 23 kg）",
+        "inbound": "票价已含（2件，每件 23 kg）"
+      },
+      "checked_baggage_status": "included",
+      "fare_baggage_rule": null,
+      "cabin_verified": true,
+      "total_with_baggage_cny": 2805.0,
+      "within_budget": false,
+      "fetched_at": "2026-11-26 04:33:28",
+      "source_url": "https://sijipiao.fliggy.com/ie/flight_search_result.htm?tripType=1&depCity=SHA&arrCity=OSA&depCityName=%E4%B8%8A%E6%B5%B7&arrCityName=%E5%A4%A7%E9%98%AA&depDate=2027-02-15&arrDate=2027-02-22"
+    },
+    {
+      "platform": "fliggy",
+      "flight_no": "NH976",
+      "return_flight_no": "NH975",
+      "outbound_airline": "全日空",
+      "return_airline": "全日空",
+      "ticket_price_cny": 2955.0,
+      "price_basis": "fliggy_selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "票价已含（2件，每件 23 kg）",
+        "inbound": "票价已含（2件，每件 23 kg）"
+      },
+      "checked_baggage_status": "included",
+      "fare_baggage_rule": null,
+      "cabin_verified": true,
+      "total_with_baggage_cny": 2955.0,
+      "within_budget": false,
+      "fetched_at": "2026-11-26 04:33:34",
+      "source_url": "https://sijipiao.fliggy.com/ie/flight_search_result.htm?tripType=1&depCity=SHA&arrCity=OSA&depCityName=%E4%B8%8A%E6%B5%B7&arrCityName=%E5%A4%A7%E9%98%AA&depDate=2027-02-15&arrDate=2027-02-22"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "9C6575",
+      "return_flight_no": "9C6576",
+      "outbound_airline": "春秋航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 3144.0,
+      "price_basis": "selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "票价已含（总重不超过20公斤）",
+        "inbound": "票价已含（总重不超过20公斤）"
+      },
+      "checked_baggage_status": "included",
+      "fare_baggage_rule": "托运行李总重不超过20KG",
+      "cabin_verified": true,
+      "total_with_baggage_cny": 3144.0,
+      "within_budget": false,
+      "fetched_at": "2026-11-26 04:32:34",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "fliggy",
+      "flight_no": "9C6575",
+      "return_flight_no": "9C6576",
+      "outbound_airline": "春秋航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 3144.0,
+      "price_basis": "fliggy_selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "票价已含（20 kg）",
+        "inbound": "票价已含（20 kg）"
+      },
+      "checked_baggage_status": "included",
+      "fare_baggage_rule": null,
+      "cabin_verified": true,
+      "total_with_baggage_cny": 3144.0,
+      "within_budget": false,
+      "fetched_at": "2026-11-26 04:33:48",
+      "source_url": "https://sijipiao.fliggy.com/ie/flight_search_result.htm?tripType=1&depCity=SHA&arrCity=OSA&depCityName=%E4%B8%8A%E6%B5%B7&arrCityName=%E5%A4%A7%E9%98%AA&depDate=2027-02-15&arrDate=2027-02-22"
+    },
+    {
+      "platform": "fliggy",
+      "flight_no": "9C6575",
+      "return_flight_no": "9C6582",
+      "outbound_airline": "春秋航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 3144.0,
+      "price_basis": "fliggy_selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "票价已含（20 kg）",
+        "inbound": "票价已含（20 kg）"
+      },
+      "checked_baggage_status": "included",
+      "fare_baggage_rule": null,
+      "cabin_verified": true,
+      "total_with_baggage_cny": 3144.0,
+      "within_budget": false,
+      "fetched_at": "2026-11-26 04:33:54",
+      "source_url": "https://sijipiao.fliggy.com/ie/flight_search_result.htm?tripType=1&depCity=SHA&arrCity=OSA&depCityName=%E4%B8%8A%E6%B5%B7&arrCityName=%E5%A4%A7%E9%98%AA&depDate=2027-02-15&arrDate=2027-02-22"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "9C6575",
+      "return_flight_no": "9C6566",
+      "outbound_airline": "春秋航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 3344.0,
+      "price_basis": "selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "票价已含（总重不超过20公斤）",
+        "inbound": "票价已含（总重不超过20公斤）"
+      },
+      "checked_baggage_status": "included",
+      "fare_baggage_rule": "托运行李总重不超过20KG",
+      "cabin_verified": true,
+      "total_with_baggage_cny": 3344.0,
+      "within_budget": false,
+      "fetched_at": "2026-11-26 04:32:34",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    }
+  ],
+  "ranked_ticket": [
+    {
+      "platform": "ctrip",
+      "flight_no": "NH976",
+      "return_flight_no": "",
+      "outbound_airline": "全日空航空",
+      "return_airline": "",
+      "ticket_price_cny": 2623.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-26 04:32:34",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "9C6565",
+      "return_flight_no": "",
+      "outbound_airline": "春秋航空",
+      "return_airline": "",
+      "ticket_price_cny": 2724.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-26 04:32:34",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "9C6575",
+      "return_flight_no": "",
+      "outbound_airline": "春秋航空",
+      "return_airline": "",
+      "ticket_price_cny": 2724.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-26 04:32:34",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "9C6575",
+      "return_flight_no": "9C6576",
+      "outbound_airline": "春秋航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 2724.0,
+      "price_basis": "selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "无免费托运",
+        "inbound": "无免费托运"
+      },
+      "checked_baggage_status": "purchase_required",
+      "fare_baggage_rule": "无免费托运行李",
+      "cabin_verified": true,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-26 04:32:34",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "9C6575",
+      "return_flight_no": "9C6582",
+      "outbound_airline": "春秋航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 2724.0,
+      "price_basis": "selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "无免费托运",
+        "inbound": "无免费托运"
+      },
+      "checked_baggage_status": "purchase_required",
+      "fare_baggage_rule": "无免费托运行李",
+      "cabin_verified": true,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-26 04:32:34",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "fliggy",
+      "flight_no": "9C6575",
+      "return_flight_no": "9C6576",
+      "outbound_airline": "春秋航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 2724.0,
+      "price_basis": "fliggy_selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "无免费托运",
+        "inbound": "无免费托运"
+      },
+      "checked_baggage_status": "purchase_required",
+      "fare_baggage_rule": null,
+      "cabin_verified": true,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-26 04:33:45",
+      "source_url": "https://sijipiao.fliggy.com/ie/flight_search_result.htm?tripType=1&depCity=SHA&arrCity=OSA&depCityName=%E4%B8%8A%E6%B5%B7&arrCityName=%E5%A4%A7%E9%98%AA&depDate=2027-02-15&arrDate=2027-02-22"
+    },
+    {
+      "platform": "fliggy",
+      "flight_no": "9C6575",
+      "return_flight_no": "9C6576",
+      "outbound_airline": "春秋航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 2724.0,
+      "price_basis": "fliggy_selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "无免费托运",
+        "inbound": "无免费托运"
+      },
+      "checked_baggage_status": "purchase_required",
+      "fare_baggage_rule": null,
+      "cabin_verified": true,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-26 04:33:46",
+      "source_url": "https://sijipiao.fliggy.com/ie/flight_search_result.htm?tripType=1&depCity=SHA&arrCity=OSA&depCityName=%E4%B8%8A%E6%B5%B7&arrCityName=%E5%A4%A7%E9%98%AA&depDate=2027-02-15&arrDate=2027-02-22"
+    },
+    {
+      "platform": "fliggy",
+      "flight_no": "9C6575",
+      "return_flight_no": "9C6582",
+      "outbound_airline": "春秋航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 2724.0,
+      "price_basis": "fliggy_selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "无免费托运",
+        "inbound": "无免费托运"
+      },
+      "checked_baggage_status": "purchase_required",
+      "fare_baggage_rule": null,
+      "cabin_verified": true,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-26 04:33:51",
+      "source_url": "https://sijipiao.fliggy.com/ie/flight_search_result.htm?tripType=1&depCity=SHA&arrCity=OSA&depCityName=%E4%B8%8A%E6%B5%B7&arrCityName=%E5%A4%A7%E9%98%AA&depDate=2027-02-15&arrDate=2027-02-22"
+    },
+    {
+      "platform": "fliggy",
+      "flight_no": "9C6575",
+      "return_flight_no": "9C6582",
+      "outbound_airline": "春秋航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 2724.0,
+      "price_basis": "fliggy_selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "无免费托运",
+        "inbound": "无免费托运"
+      },
+      "checked_baggage_status": "purchase_required",
+      "fare_baggage_rule": null,
+      "cabin_verified": true,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-26 04:33:52",
+      "source_url": "https://sijipiao.fliggy.com/ie/flight_search_result.htm?tripType=1&depCity=SHA&arrCity=OSA&depCityName=%E4%B8%8A%E6%B5%B7&arrCityName=%E5%A4%A7%E9%98%AA&depDate=2027-02-15&arrDate=2027-02-22"
+    },
+    {
+      "platform": "fliggy",
+      "flight_no": "NH976",
+      "return_flight_no": "NH973",
+      "outbound_airline": "全日空",
+      "return_airline": "全日空",
+      "ticket_price_cny": 2805.0,
+      "price_basis": "fliggy_selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "票价已含（2件，每件 23 kg）",
+        "inbound": "票价已含（2件，每件 23 kg）"
+      },
+      "checked_baggage_status": "included",
+      "fare_baggage_rule": null,
+      "cabin_verified": true,
+      "total_with_baggage_cny": 2805.0,
+      "within_budget": false,
+      "fetched_at": "2026-11-26 04:33:28",
+      "source_url": "https://sijipiao.fliggy.com/ie/flight_search_result.htm?tripType=1&depCity=SHA&arrCity=OSA&depCityName=%E4%B8%8A%E6%B5%B7&arrCityName=%E5%A4%A7%E9%98%AA&depDate=2027-02-15&arrDate=2027-02-22"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "9C6575",
+      "return_flight_no": "9C6566",
+      "outbound_airline": "春秋航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 2924.0,
+      "price_basis": "selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "无免费托运",
+        "inbound": "无免费托运"
+      },
+      "checked_baggage_status": "purchase_required",
+      "fare_baggage_rule": "无免费托运行李",
+      "cabin_verified": true,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-26 04:32:34",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "fliggy",
+      "flight_no": "NH976",
+      "return_flight_no": "NH975",
+      "outbound_airline": "全日空",
+      "return_airline": "全日空",
+      "ticket_price_cny": 2955.0,
+      "price_basis": "fliggy_selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "票价已含（2件，每件 23 kg）",
+        "inbound": "票价已含（2件，每件 23 kg）"
+      },
+      "checked_baggage_status": "included",
+      "fare_baggage_rule": null,
+      "cabin_verified": true,
+      "total_with_baggage_cny": 2955.0,
+      "within_budget": false,
+      "fetched_at": "2026-11-26 04:33:34",
+      "source_url": "https://sijipiao.fliggy.com/ie/flight_search_result.htm?tripType=1&depCity=SHA&arrCity=OSA&depCityName=%E4%B8%8A%E6%B5%B7&arrCityName=%E5%A4%A7%E9%98%AA&depDate=2027-02-15&arrDate=2027-02-22"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "9C6575",
+      "return_flight_no": "9C6576",
+      "outbound_airline": "春秋航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 3144.0,
+      "price_basis": "selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "票价已含（总重不超过20公斤）",
+        "inbound": "票价已含（总重不超过20公斤）"
+      },
+      "checked_baggage_status": "included",
+      "fare_baggage_rule": "托运行李总重不超过20KG",
+      "cabin_verified": true,
+      "total_with_baggage_cny": 3144.0,
+      "within_budget": false,
+      "fetched_at": "2026-11-26 04:32:34",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "9C6575",
+      "return_flight_no": "9C6582",
+      "outbound_airline": "春秋航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 3144.0,
+      "price_basis": "selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": "托运行李总重不超过20KG",
+      "cabin_verified": true,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-26 04:32:34",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "fliggy",
+      "flight_no": "9C6575",
+      "return_flight_no": "9C6576",
+      "outbound_airline": "春秋航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 3144.0,
+      "price_basis": "fliggy_selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "票价已含（20 kg）",
+        "inbound": "票价已含（20 kg）"
+      },
+      "checked_baggage_status": "included",
+      "fare_baggage_rule": null,
+      "cabin_verified": true,
+      "total_with_baggage_cny": 3144.0,
+      "within_budget": false,
+      "fetched_at": "2026-11-26 04:33:48",
+      "source_url": "https://sijipiao.fliggy.com/ie/flight_search_result.htm?tripType=1&depCity=SHA&arrCity=OSA&depCityName=%E4%B8%8A%E6%B5%B7&arrCityName=%E5%A4%A7%E9%98%AA&depDate=2027-02-15&arrDate=2027-02-22"
+    },
+    {
+      "platform": "fliggy",
+      "flight_no": "9C6575",
+      "return_flight_no": "9C6582",
+      "outbound_airline": "春秋航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 3144.0,
+      "price_basis": "fliggy_selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "票价已含（20 kg）",
+        "inbound": "票价已含（20 kg）"
+      },
+      "checked_baggage_status": "included",
+      "fare_baggage_rule": null,
+      "cabin_verified": true,
+      "total_with_baggage_cny": 3144.0,
+      "within_budget": false,
+      "fetched_at": "2026-11-26 04:33:54",
+      "source_url": "https://sijipiao.fliggy.com/ie/flight_search_result.htm?tripType=1&depCity=SHA&arrCity=OSA&depCityName=%E4%B8%8A%E6%B5%B7&arrCityName=%E5%A4%A7%E9%98%AA&depDate=2027-02-15&arrDate=2027-02-22"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "9C6575",
+      "return_flight_no": "9C6566",
+      "outbound_airline": "春秋航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 3344.0,
+      "price_basis": "selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "票价已含（总重不超过20公斤）",
+        "inbound": "票价已含（总重不超过20公斤）"
+      },
+      "checked_baggage_status": "included",
+      "fare_baggage_rule": "托运行李总重不超过20KG",
+      "cabin_verified": true,
+      "total_with_baggage_cny": 3344.0,
+      "within_budget": false,
+      "fetched_at": "2026-11-26 04:32:34",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    }
+  ],
+  "pending_baggage": [
+    {
+      "platform": "ctrip",
+      "flight_no": "NH976",
+      "return_flight_no": "",
+      "outbound_airline": "全日空航空",
+      "return_airline": "",
+      "ticket_price_cny": 2623.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-26 04:32:34",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "9C6575",
+      "return_flight_no": "",
+      "outbound_airline": "春秋航空",
+      "return_airline": "",
+      "ticket_price_cny": 2724.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-26 04:32:34",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "9C6565",
+      "return_flight_no": "",
+      "outbound_airline": "春秋航空",
+      "return_airline": "",
+      "ticket_price_cny": 2724.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-26 04:32:34",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "9C6575",
+      "return_flight_no": "9C6582",
+      "outbound_airline": "春秋航空",
+      "return_airline": "春秋航空",
+      "ticket_price_cny": 3144.0,
+      "price_basis": "selected_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": "托运行李总重不超过20KG",
+      "cabin_verified": true,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-26 04:32:34",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    }
+  ],
+  "platforms_without_complete_comparison": [
+    "ctrip",
+    "tongcheng",
+    "fliggy"
+  ],
+  "pending_at_or_below_best_total": [
+    {
+      "platform": "ctrip",
+      "flight_no": "NH976",
+      "return_flight_no": "",
+      "outbound_airline": "全日空航空",
+      "return_airline": "",
+      "ticket_price_cny": 2623.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-26 04:32:34",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "9C6575",
+      "return_flight_no": "",
+      "outbound_airline": "春秋航空",
+      "return_airline": "",
+      "ticket_price_cny": 2724.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-26 04:32:34",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    },
+    {
+      "platform": "ctrip",
+      "flight_no": "9C6565",
+      "return_flight_no": "",
+      "outbound_airline": "春秋航空",
+      "return_airline": "",
+      "ticket_price_cny": 2724.0,
+      "price_basis": "product_round_trip_tax",
+      "checked_baggage": {
+        "outbound": "待确认",
+        "inbound": "待确认"
+      },
+      "checked_baggage_status": "unverified",
+      "fare_baggage_rule": null,
+      "cabin_verified": false,
+      "total_with_baggage_cny": null,
+      "within_budget": null,
+      "fetched_at": "2026-11-26 04:32:34",
+      "source_url": "https://flights.ctrip.com/online/list/round-sha-osa?depdate=2027-02-15_2027-02-22&cabin=y_s&adult=1&child=0&infant=0&containstax=1"
+    }
+  ],
+  "comparison_status": "verified_leader_with_gaps"
+}
