@@ -1,0 +1,406 @@
+test_browser_profiles_are_separate_and_reusable (test_browser_compatibility.BrowserCompatibilityTests.test_browser_profiles_are_separate_and_reusable) ... ok
+test_cli_channel_reaches_login_and_block_exits_without_database (test_browser_compatibility.BrowserCompatibilityTests.test_cli_channel_reaches_login_and_block_exits_without_database) ... ok
+test_invalid_browser_channel_fails_before_launch (test_browser_compatibility.BrowserCompatibilityTests.test_invalid_browser_channel_fails_before_launch) ... ok
+test_mobile_configuration_unchanged (test_browser_compatibility.BrowserCompatibilityTests.test_mobile_configuration_unchanged) ... ok
+test_native_pc_uses_browser_defaults (test_browser_compatibility.BrowserCompatibilityTests.test_native_pc_uses_browser_defaults) ... ok
+test_whaleguard_block_raises_explicit_outcome (test_browser_compatibility.BrowserCompatibilityTests.test_whaleguard_block_raises_explicit_outcome) ... ok
+test_whaleguard_redirect_detected_even_with_blank_body (test_browser_compatibility.BrowserCompatibilityTests.test_whaleguard_redirect_detected_even_with_blank_body) ... ok
+test_explicit_empty_result_returns_a_report_successfully (test_cloud_acceptance.CloudAcceptanceTests.test_explicit_empty_result_returns_a_report_successfully) ... ok
+test_homepage_block_counts_zero_searches_and_one_attempt (test_cloud_acceptance.CloudAcceptanceTests.test_homepage_block_counts_zero_searches_and_one_attempt) ... ok
+test_missing_login_secret_writes_failure_report_without_search (test_cloud_acceptance.CloudAcceptanceTests.test_missing_login_secret_writes_failure_report_without_search) ... ok
+test_over_budget_ticket_prices_are_conclusive_without_baggage_fees (test_cloud_acceptance.CloudAcceptanceTests.test_over_budget_ticket_prices_are_conclusive_without_baggage_fees) ... INFO:cloud_acceptance:本轮已查方案均超过预算，已输出最多三项报价。
+ok
+test_ticket_success_and_unverified_baggage_remain_distinct (test_cloud_acceptance.CloudAcceptanceTests.test_ticket_success_and_unverified_baggage_remain_distinct) ... WARNING:cloud_acceptance:已有往返报价，但仍有预算内票价的托运费用待查，无法确定是否达标。
+ok
+test_unknown_price_at_budget_behind_verified_totals_still_prevents_conclusion (test_cloud_acceptance.CloudAcceptanceTests.test_unknown_price_at_budget_behind_verified_totals_still_prevents_conclusion) ... WARNING:cloud_acceptance:已有往返报价，但仍有预算内票价的托运费用待查，无法确定是否达标。
+ok
+test_additional_platform_states_cannot_cross_platforms (test_cloud_session.CloudSessionTests.test_additional_platform_states_cannot_cross_platforms) ... ok
+test_all_platform_secrets_are_removed_from_process_environment (test_cloud_session.CloudSessionTests.test_all_platform_secrets_are_removed_from_process_environment) ... ok
+test_cloud_uses_ephemeral_browser_and_closes_it (test_cloud_session.CloudSessionTests.test_cloud_uses_ephemeral_browser_and_closes_it) ... INFO:session-test:[ctrip] 云端浏览器 mode=upstream; initialization_installed=True
+ok
+test_default_package_is_not_rejected_after_seven_days (test_cloud_session.CloudSessionTests.test_default_package_is_not_rejected_after_seven_days) ... ok
+test_explicit_package_expiry_is_enforced (test_cloud_session.CloudSessionTests.test_explicit_package_expiry_is_enforced) ... ok
+test_injected_unrelated_origin_refused (test_cloud_session.CloudSessionTests.test_injected_unrelated_origin_refused) ... ok
+test_invalid_optional_validity_refused (test_cloud_session.CloudSessionTests.test_invalid_optional_validity_refused) ... ok
+test_invalid_value_never_echoed_in_error (test_cloud_session.CloudSessionTests.test_invalid_value_never_echoed_in_error) ... ok
+test_missing_ctrip_cookie_refused (test_cloud_session.CloudSessionTests.test_missing_ctrip_cookie_refused) ... ok
+test_only_ctrip_state_exported (test_cloud_session.CloudSessionTests.test_only_ctrip_state_exported) ... ok
+test_platform_cookie_expiry_is_never_extended (test_cloud_session.CloudSessionTests.test_platform_cookie_expiry_is_never_extended) ... ok
+test_previously_uploaded_v1_package_ignores_old_seven_day_cap (test_cloud_session.CloudSessionTests.test_previously_uploaded_v1_package_ignores_old_seven_day_cap) ... ok
+test_secret_removed_from_environment_after_read (test_cloud_session.CloudSessionTests.test_secret_removed_from_environment_after_read) ... ok
+test_too_large_state_refused (test_cloud_session.CloudSessionTests.test_too_large_state_refused) ... ok
+test_bounded_scan_and_baggage_quality_are_independent (test_collection_evidence.EvidenceTests.test_bounded_scan_and_baggage_quality_are_independent) ... ok
+test_diagnostic_error_does_not_override_provider_status_or_quotes (test_collection_evidence.EvidenceTests.test_diagnostic_error_does_not_override_provider_status_or_quotes) ... ok
+test_event_whitelist_and_trace_size (test_collection_evidence.EvidenceTests.test_event_whitelist_and_trace_size) ... ok
+test_fliggy_fares_survive_interruption_during_rule_read (test_collection_evidence.EvidenceTests.test_fliggy_fares_survive_interruption_during_rule_read) ... ok
+test_legacy_ok_has_unknown_scan_coverage (test_collection_evidence.EvidenceTests.test_legacy_ok_has_unknown_scan_coverage) ... ok
+test_scoped_export_isolated_from_legacy_and_previous_attempt (test_collection_evidence.EvidenceTests.test_scoped_export_isolated_from_legacy_and_previous_attempt) ... ok
+test_cloud_installs_upstream_before_first_page_and_retains_secret_cleanup (test_ctrip_browser_identity.BrowserIdentityTests.test_cloud_installs_upstream_before_first_page_and_retains_secret_cleanup) ... INFO:identity-test:[ctrip] 云端浏览器 mode=upstream; initialization_installed=True
+ok
+test_explicit_native_cloud_mode_is_a_reversible_fallback (test_ctrip_browser_identity.BrowserIdentityTests.test_explicit_native_cloud_mode_is_a_reversible_fallback) ... INFO:identity-test:[ctrip] 云端浏览器 mode=native; initialization_installed=False
+ok
+test_init_failure_closes_browser_without_query_or_secret_in_error (test_ctrip_browser_identity.BrowserIdentityTests.test_init_failure_closes_browser_without_query_or_secret_in_error) ... ok
+test_profile_and_scripts_are_stable_for_same_runtime (test_ctrip_browser_identity.BrowserIdentityTests.test_profile_and_scripts_are_stable_for_same_runtime) ... ok
+test_version_is_runtime_aligned_and_missing_version_fails_before_navigation (test_ctrip_browser_identity.BrowserIdentityTests.test_version_is_runtime_aligned_and_missing_version_fails_before_navigation) ... ok
+test_upstream_script_runs_on_real_browser_without_external_access (test_ctrip_browser_identity.OfflineBrowserTests.test_upstream_script_runs_on_real_browser_without_external_access) ... ok
+test_expanding_first_return_does_not_reindex_later_cards (test_ctrip_fare_details.FareTests.test_expanding_first_return_does_not_reindex_later_cards) ... ok
+test_explicit_no_free_baggage_is_distinct_from_unknown (test_ctrip_fare_details.FareTests.test_explicit_no_free_baggage_is_distinct_from_unknown) ... ok
+test_hand_baggage_and_missing_fee_never_count (test_ctrip_fare_details.FareTests.test_hand_baggage_and_missing_fee_never_count) ... ok
+test_in_budget_sends_one_price_alert_instead_of_summary (test_ctrip_fare_details.FareTests.test_in_budget_sends_one_price_alert_instead_of_summary) ... ok
+test_over_budget_reports_three_and_labels_unknown_as_lower_bound (test_ctrip_fare_details.FareTests.test_over_budget_reports_three_and_labels_unknown_as_lower_bound) ... INFO:test:[往返报价] 上海↔大阪 本轮未确认预算内方案
+去程 2027-02-15 / 回程 2027-02-22，预算 ¥2,800。
+
+本轮已查最低方案，已核实的含托运总价优先。
+
+1. 去程 春秋航空 9C6575 / 回程 乐桃航空 MM079 · 含两程托运 ¥2,997.00 · 去程托运 票价已含（总重不超过20公斤）；回程托运 票价已含（每人1件,每件20公斤）
+2. 去程 春秋航空 9C6575 / 回程 春秋航空 9C6576 · 含两程托运 ¥3,009.00 · 去程托运 票价已含（总重不超过20公斤）；回程托运 票价已含（每人1件,每件20公斤）
+3. 去程 春秋航空 9C6575 / 回程 春秋航空 9C6582 · 含两程托运 ¥3,600.00 · 去程托运 票价已含（总重不超过20公斤）；回程托运 票价已含（每人1件,每件20公斤）
+
+[查看往返]()
+INFO:test:[往返报价] 上海↔大阪 本轮未确认预算内方案
+去程 2027-02-15 / 回程 2027-02-22，预算 ¥2,800。
+
+本轮已查最低方案，已核实的含托运总价优先。
+
+1. 去程 春秋航空 9C6575 / 回程 乐桃航空 MM079 · 含两程托运 ¥2,997.00 · 去程托运 票价已含（总重不超过20公斤）；回程托运 票价已含（每人1件,每件20公斤）
+2. 去程 春秋航空 9C6575 / 回程航班待确认 · 往返含税起价 ¥2,542.00，托运费用待确认 · 去程托运 待确认；回程托运 待确认
+
+[查看往返]()
+ok
+test_shared_table_requires_structurally_shared_directions (test_ctrip_fare_details.FareTests.test_shared_table_requires_structurally_shared_directions) ... ok
+test_two_directions_with_checked_allowance_match_same_fare (test_ctrip_fare_details.FareTests.test_two_directions_with_checked_allowance_match_same_fare) ... ok
+test_explicit_login_requirement_has_its_own_status (test_ctrip_gate.GateTests.test_explicit_login_requirement_has_its_own_status) ... ok
+test_generic_code_word_is_not_waf_evidence (test_ctrip_gate.GateTests.test_generic_code_word_is_not_waf_evidence) ... ok
+test_http_429_is_rejection_without_page_marker (test_ctrip_gate.GateTests.test_http_429_is_rejection_without_page_marker) ... ok
+test_login_code_form_is_login_required (test_ctrip_gate.GateTests.test_login_code_form_is_login_required) ... ok
+test_security_help_text_is_not_a_challenge (test_ctrip_gate.GateTests.test_security_help_text_is_not_a_challenge) ... ok
+test_security_verification_marked_as_marker_not_proven_cause (test_ctrip_gate.GateTests.test_security_verification_marked_as_marker_not_proven_cause) ... ok
+test_verification_title_on_its_own_line_is_a_marker (test_ctrip_gate.GateTests.test_verification_title_on_its_own_line_is_a_marker) ... ok
+test_whaleguard_has_specific_safe_evidence (test_ctrip_gate.GateTests.test_whaleguard_has_specific_safe_evidence) ... ok
+test_challenge_appearing_after_homepage_load_stops_before_search (test_ctrip_gate.WarmupTests.test_challenge_appearing_after_homepage_load_stops_before_search) ... ok
+test_challenge_while_waiting_for_cookie_stops_without_search (test_ctrip_gate.WarmupTests.test_challenge_while_waiting_for_cookie_stops_without_search) ... ok
+test_comparison_keeps_initial_list_price_if_detail_fails (test_ctrip_gate.WarmupTests.test_comparison_keeps_initial_list_price_if_detail_fails) ... INFO:warmup-test:[ctrip] 首页预热完成；http=200; risk_cookie_present=true
+ok
+test_cookie_never_arrives_stops_without_search (test_ctrip_gate.WarmupTests.test_cookie_never_arrives_stops_without_search) ... ok
+test_delayed_cookie_is_waited_for_without_reloading_home (test_ctrip_gate.WarmupTests.test_delayed_cookie_is_waited_for_without_reloading_home) ... INFO:warmup-test:[ctrip] 首页预热完成；http=200; risk_cookie_present=true
+ok
+test_homepage_login_requirement_is_not_blocked (test_ctrip_gate.WarmupTests.test_homepage_login_requirement_is_not_blocked) ... ok
+test_homepage_rejection_never_reaches_search_or_body_read (test_ctrip_gate.WarmupTests.test_homepage_rejection_never_reaches_search_or_body_read) ... ok
+test_homepage_then_single_search_with_ordinary_login_links (test_ctrip_gate.WarmupTests.test_homepage_then_single_search_with_ordinary_login_links) ... INFO:warmup-test:[ctrip] 首页预热完成；http=200; risk_cookie_present=true
+ok
+test_homepage_whaleguard_never_reaches_search (test_ctrip_gate.WarmupTests.test_homepage_whaleguard_never_reaches_search) ... ok
+test_list_only_coverage_is_complete_without_claiming_fare_or_baggage_read (test_ctrip_gate.WarmupTests.test_list_only_coverage_is_complete_without_claiming_fare_or_baggage_read) ... INFO:warmup-test:[ctrip] 首页预热完成；http=200; risk_cookie_present=true
+ok
+test_normal_verification_help_text_does_not_hide_valid_prices (test_ctrip_gate.WarmupTests.test_normal_verification_help_text_does_not_hide_valid_prices) ... INFO:warmup-test:[ctrip] 首页预热完成；http=200; risk_cookie_present=true
+ok
+test_result_page_login_requirement_is_recorded_without_retry (test_ctrip_gate.WarmupTests.test_result_page_login_requirement_is_recorded_without_retry) ... INFO:warmup-test:[ctrip] 首页预热完成；http=200; risk_cookie_present=true
+ok
+test_result_page_rejection_does_not_retry_search (test_ctrip_gate.WarmupTests.test_result_page_rejection_does_not_retry_search) ... INFO:warmup-test:[ctrip] 首页预热完成；http=200; risk_cookie_present=true
+ok
+test_result_page_whaleguard_records_correct_stage (test_ctrip_gate.WarmupTests.test_result_page_whaleguard_records_correct_stage) ... INFO:warmup-test:[ctrip] 首页预热完成；http=200; risk_cookie_present=true
+ok
+test_result_uses_new_tab_in_same_context_after_warmup_closes (test_ctrip_gate.WarmupTests.test_result_uses_new_tab_in_same_context_after_warmup_closes) ... INFO:tabs-test:[ctrip] 首页预热完成；http=200; risk_cookie_present=true
+ok
+test_unrelated_cookie_is_not_warmup_readiness (test_ctrip_gate.WarmupTests.test_unrelated_cookie_is_not_warmup_readiness) ... ok
+test_ctrip_explicit_empty_return_retains_earlier_list_quote (test_fare_popup_stability.BrowserPopupTests.test_ctrip_explicit_empty_return_retains_earlier_list_quote) ... ok
+test_ctrip_late_controls_replaced_cards_and_delayed_split_tables (test_fare_popup_stability.BrowserPopupTests.test_ctrip_late_controls_replaced_cards_and_delayed_split_tables) ... ok
+test_ctrip_long_text_is_complete_but_over_cap_is_pending (test_fare_popup_stability.BrowserPopupTests.test_ctrip_long_text_is_complete_but_over_cap_is_pending) ... ok
+test_ctrip_missing_popup_skips_only_that_fare (test_fare_popup_stability.BrowserPopupTests.test_ctrip_missing_popup_skips_only_that_fare) ... ok
+test_ctrip_shared_direction_cell_reads_both_directions (test_fare_popup_stability.BrowserPopupTests.test_ctrip_shared_direction_cell_reads_both_directions) ... ok
+test_ctrip_single_expansion_timeout_still_reads_next_pair (test_fare_popup_stability.BrowserPopupTests.test_ctrip_single_expansion_timeout_still_reads_next_pair) ... ok
+test_ctrip_tab_active_before_contents_change (test_fare_popup_stability.BrowserPopupTests.test_ctrip_tab_active_before_contents_change) ... ok
+test_ctrip_total_budget_and_interrupted_popup_keep_quotes (test_fare_popup_stability.BrowserPopupTests.test_ctrip_total_budget_and_interrupted_popup_keep_quotes) ... ok
+test_ctrip_unreadable_or_conflicting_direction_stays_pending (test_fare_popup_stability.BrowserPopupTests.test_ctrip_unreadable_or_conflicting_direction_stays_pending) ... ok
+test_ctrip_unupdated_tab_preserves_only_verified_direction (test_fare_popup_stability.BrowserPopupTests.test_ctrip_unupdated_tab_preserves_only_verified_direction) ... ok
+test_fliggy_identical_rules_are_read_after_actual_close (test_fare_popup_stability.BrowserPopupTests.test_fliggy_identical_rules_are_read_after_actual_close) ... ok
+test_fliggy_sticky_or_reused_unchanged_tooltip_never_crosses_fares (test_fare_popup_stability.BrowserPopupTests.test_fliggy_sticky_or_reused_unchanged_tooltip_never_crosses_fares) ... ok
+test_direction_conflict_and_unrecognised_format (test_fare_popup_stability.LocalRuleParserTests.test_direction_conflict_and_unrecognised_format) ... ok
+test_adult_checked_rows_use_each_direction (test_fliggy_round_trip.FliggyRoundTripTests.test_adult_checked_rows_use_each_direction) ... ok
+test_calendar_access_refusal_is_reported_without_retry (test_fliggy_round_trip.FliggyRoundTripTests.test_calendar_access_refusal_is_reported_without_retry) ... ok
+test_calendar_and_selected_fare_keep_separate_prices_and_baggage (test_fliggy_round_trip.FliggyRoundTripTests.test_calendar_and_selected_fare_keep_separate_prices_and_baggage) ... ok
+test_calendar_is_pending_even_when_below_budget (test_fliggy_round_trip.FliggyRoundTripTests.test_calendar_is_pending_even_when_below_budget) ... ok
+test_calendar_ticket_is_retained_when_desktop_verification_stops_baggage_check (test_fliggy_round_trip.FliggyRoundTripTests.test_calendar_ticket_is_retained_when_desktop_verification_stops_baggage_check) ... ok
+test_completed_hidden_challenge_does_not_block_flight_results (test_fliggy_round_trip.FliggyRoundTripTests.test_completed_hidden_challenge_does_not_block_flight_results) ... ok
+test_desktop_hovers_each_fare_and_uses_its_own_baggage (test_fliggy_round_trip.FliggyRoundTripTests.test_desktop_hovers_each_fare_and_uses_its_own_baggage) ... ok
+test_desktop_reads_div_based_popup_for_each_fare (test_fliggy_round_trip.FliggyRoundTripTests.test_desktop_reads_div_based_popup_for_each_fare) ... ok
+test_grid_does_not_borrow_passenger_from_previous_direction (test_fliggy_round_trip.FliggyRoundTripTests.test_grid_does_not_borrow_passenger_from_previous_direction) ... ok
+test_grid_reads_spring_total_weight_and_peach_per_piece_weight (test_fliggy_round_trip.FliggyRoundTripTests.test_grid_reads_spring_total_weight_and_peach_per_piece_weight) ... ok
+test_http_error_diagnostics_redact_verification_links_and_credentials (test_fliggy_round_trip.FliggyRoundTripTests.test_http_error_diagnostics_redact_verification_links_and_credentials) ... ok
+test_jsonp_requires_both_dates_and_explicit_tax (test_fliggy_round_trip.FliggyRoundTripTests.test_jsonp_requires_both_dates_and_explicit_tax) ... ok
+test_manual_login_and_query_open_the_same_desktop_profile (test_fliggy_round_trip.FliggyRoundTripTests.test_manual_login_and_query_open_the_same_desktop_profile) ... ok
+test_manual_login_command_does_not_run_comparison (test_fliggy_round_trip.FliggyRoundTripTests.test_manual_login_command_does_not_run_comparison) ... ok
+test_matching_date_with_zero_price_is_distinguished_from_missing_dates (test_fliggy_round_trip.FliggyRoundTripTests.test_matching_date_with_zero_price_is_distinguished_from_missing_dates) ... ok
+test_nested_challenge_inside_hidden_frame_is_inactive (test_fliggy_round_trip.FliggyRoundTripTests.test_nested_challenge_inside_hidden_frame_is_inactive) ... ok
+test_original_calendar_link_city_code_aliases_are_checked (test_fliggy_round_trip.FliggyRoundTripTests.test_original_calendar_link_city_code_aliases_are_checked) ... ok
+test_rendered_baggage_grid_keeps_direction_passenger_and_baggage_type (test_fliggy_round_trip.FliggyRoundTripTests.test_rendered_baggage_grid_keeps_direction_passenger_and_baggage_type) ... ok
+test_unsupported_route_does_not_make_a_single_trip_request (test_fliggy_round_trip.FliggyRoundTripTests.test_unsupported_route_does_not_make_a_single_trip_request) ... ok
+test_dates_isolated_and_alarms_batched (test_health_acceptance.HealthAcceptanceTests.test_dates_isolated_and_alarms_batched) ... INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+ok
+test_delivery_state_and_streak_survive_process_restart (test_health_acceptance.HealthAcceptanceTests.test_delivery_state_and_streak_survive_process_restart) ... INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+ok
+test_explicit_no_seats_is_not_a_failure (test_health_acceptance.HealthAcceptanceTests.test_explicit_no_seats_is_not_a_failure) ... ok
+test_failure_threshold_three_and_payload (test_health_acceptance.HealthAcceptanceTests.test_failure_threshold_three_and_payload) ... INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+ok
+test_gateway_rejection_does_not_mark_delivered_and_can_retry (test_health_acceptance.HealthAcceptanceTests.test_gateway_rejection_does_not_mark_delivered_and_can_retry) ... WARNING:health-acceptance:Server酱 推送失败 code=1 body={"code": 1, "message": "synthetic rejection"}
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+ok
+test_health_disabled_does_not_send (test_health_acceptance.HealthAcceptanceTests.test_health_disabled_does_not_send) ... ok
+test_main_job_pipeline_fault_and_recovery_without_platform_access (test_health_acceptance.HealthAcceptanceTests.test_main_job_pipeline_fault_and_recovery_without_platform_access) ... INFO:health-acceptance:===== 开始一轮抓取 =====
+INFO:health-acceptance:[采集状态] ctrip SHA->TYO 2026-12-01 返=2026-12-10 timeout (0ms)
+INFO:health-acceptance:===== 本轮抓取结束 =====
+INFO:health-acceptance:===== 开始一轮抓取 =====
+INFO:health-acceptance:[采集状态] ctrip SHA->TYO 2026-12-01 返=2026-12-10 blocked (0ms)
+INFO:health-acceptance:===== 本轮抓取结束 =====
+INFO:health-acceptance:===== 开始一轮抓取 =====
+INFO:health-acceptance:[采集状态] ctrip SHA->TYO 2026-12-01 返=2026-12-10 login_required (0ms)
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:health-acceptance:===== 本轮抓取结束 =====
+INFO:health-acceptance:===== 开始一轮抓取 =====
+INFO:health-acceptance:[采集状态] ctrip SHA->TYO 2026-12-01 返=2026-12-10 ok (0ms)
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:health-acceptance:===== 本轮抓取结束 =====
+ok
+test_midnight_quiet_window_and_exact_end_boundary (test_health_acceptance.HealthAcceptanceTests.test_midnight_quiet_window_and_exact_end_boundary) ... INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+ok
+test_recovery_during_quiet_hours_deferred_until_morning (test_health_acceptance.HealthAcceptanceTests.test_recovery_during_quiet_hours_deferred_until_morning) ... INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+ok
+test_recovery_notified_once_and_state_cleared (test_health_acceptance.HealthAcceptanceTests.test_recovery_notified_once_and_state_cleared) ... INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+ok
+test_repeated_failure_suppressed_then_cooldown_expires (test_health_acceptance.HealthAcceptanceTests.test_repeated_failure_suppressed_then_cooldown_expires) ... INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+ok
+test_unknown_empty_is_reported_honestly (test_health_acceptance.HealthAcceptanceTests.test_unknown_empty_is_reported_honestly) ... INFO:health-acceptance:Server酱 推送成功: 机票采集状态提醒
+ok
+test_unsupported_and_skipped_do_not_alert (test_health_acceptance.HealthAcceptanceTests.test_unsupported_and_skipped_do_not_alert) ... ok
+test_empty_is_healthy_unknown_empty_is_failure (test_monitoring.HealthTests.test_empty_is_healthy_unknown_empty_is_failure) ... ok
+test_failed_send_is_retried (test_monitoring.HealthTests.test_failed_send_is_retried) ... ok
+test_failure_cooldown_and_recovery (test_monitoring.HealthTests.test_failure_cooldown_and_recovery) ... ok
+test_inactive_old_route_does_not_notify (test_monitoring.HealthTests.test_inactive_old_route_does_not_notify) ... ok
+test_quiet_hours_defer (test_monitoring.HealthTests.test_quiet_hours_defer) ... ok
+test_restart_persists_streak_and_last_success (test_monitoring.HealthTests.test_restart_persists_streak_and_last_success) ... ok
+test_return_dates_have_separate_state (test_monitoring.HealthTests.test_return_dates_have_separate_state) ... ok
+test_roundtrip_separate_from_existing_price_table (test_monitoring.HealthTests.test_roundtrip_separate_from_existing_price_table) ... ok
+test_rt_alert_dedup_includes_return_date (test_monitoring.HealthTests.test_rt_alert_dedup_includes_return_date) ... ok
+test_unsupported_does_not_increment_or_notify (test_monitoring.HealthTests.test_unsupported_does_not_increment_or_notify) ... ok
+test_exception_is_failure (test_monitoring.IntegrationTests.test_exception_is_failure) ... ok
+test_generator_builds_true_rt_route (test_monitoring.IntegrationTests.test_generator_builds_true_rt_route) ... ok
+test_generator_preserves_existing_config (test_monitoring.IntegrationTests.test_generator_preserves_existing_config) ... ok
+test_job_persists_both_types_without_mixing (test_monitoring.IntegrationTests.test_job_persists_both_types_without_mixing) ... INFO:job-test:===== 开始一轮抓取 =====
+INFO:job-test:[采集状态] ctrip SHA->TYO 2026-12-01 返= ok (0ms)
+INFO:job-test:[对比] SHA->TYO 2026-12-01 最低=ctrip ¥500  (ctrip: ¥500)
+INFO:job-test:[采集状态] ctrip SHA->TYO 2026-12-01 返=2026-12-08 ok (0ms)
+INFO:job-test:===== 本轮抓取结束 =====
+ok
+test_legacy_empty_is_unknown (test_monitoring.IntegrationTests.test_legacy_empty_is_unknown) ... ok
+test_readonly_status_export (test_monitoring.IntegrationTests.test_readonly_status_export) ... ok
+test_route_validation (test_monitoring.IntegrationTests.test_route_validation) ... ok
+test_swallowed_timeout_is_visible (test_monitoring.IntegrationTests.test_swallowed_timeout_is_visible) ... ERROR:legacy-test:Timeout 35000 exceeded
+ok
+test_unsupported_rt_does_not_call_oneway (test_monitoring.IntegrationTests.test_unsupported_rt_does_not_call_oneway) ... ok
+test_adapter_uses_total_and_restores_browser_mode (test_monitoring.ParserTests.test_adapter_uses_total_and_restores_browser_mode) ... ok
+test_airport_scope_not_silently_widened (test_monitoring.ParserTests.test_airport_scope_not_silently_widened) ... ok
+test_ambiguous_tax_basis_is_rejected (test_monitoring.ParserTests.test_ambiguous_tax_basis_is_rejected) ... ok
+test_captcha_is_not_empty (test_monitoring.ParserTests.test_captcha_is_not_empty) ... ok
+test_city_url_has_both_dates_and_tax (test_monitoring.ParserTests.test_city_url_has_both_dates_and_tax) ... ok
+test_duplicate_card_dedup (test_monitoring.ParserTests.test_duplicate_card_dedup) ... ok
+test_explicit_no_seats (test_monitoring.ParserTests.test_explicit_no_seats) ... ok
+test_missing_flight_is_rejected (test_monitoring.ParserTests.test_missing_flight_is_rejected) ... ok
+test_missing_time_is_rejected (test_monitoring.ParserTests.test_missing_time_is_rejected) ... ok
+test_oneway_price_is_not_roundtrip (test_monitoring.ParserTests.test_oneway_price_is_not_roundtrip) ... ok
+test_redirect_rejected (test_monitoring.ParserTests.test_redirect_rejected) ... ok
+test_total_and_return_evidence (test_monitoring.ParserTests.test_total_and_return_evidence) ... ok
+test_baggage_unknown_does_not_send_price_alert (test_osaka_cloud.OsakaCloudTests.test_baggage_unknown_does_not_send_price_alert) ... INFO:test:[托运待确认] SHA->OSA 2027-02-15/2027-02-22：两程托运与实际组合费用未核实，暂不触发低价提醒
+ok
+test_cloud_schedule_is_preserved (test_osaka_cloud.OsakaCloudTests.test_cloud_schedule_is_preserved) ... ok
+test_exact_budget_alert_is_baggage_inclusive (test_osaka_cloud.OsakaCloudTests.test_exact_budget_alert_is_baggage_inclusive) ... ok
+test_formal_route_and_dates (test_osaka_cloud.OsakaCloudTests.test_formal_route_and_dates) ... ok
+test_no_checked_allowance_is_rejected (test_osaka_cloud.OsakaCloudTests.test_no_checked_allowance_is_rejected) ... ok
+test_paid_baggage_is_added_for_both_legs (test_osaka_cloud.OsakaCloudTests.test_paid_baggage_is_added_for_both_legs) ... ok
+test_paid_baggage_total_over_budget_does_not_alert (test_osaka_cloud.OsakaCloudTests.test_paid_baggage_total_over_budget_does_not_alert) ... ok
+test_unknown_baggage_is_never_zero_fee (test_osaka_cloud.OsakaCloudTests.test_unknown_baggage_is_never_zero_fee) ... ok
+test_unselected_combination_is_rejected (test_osaka_cloud.OsakaCloudTests.test_unselected_combination_is_rejected) ... ok
+test_bare_ctrip_domain_is_accepted (test_pc_login.PcLoginTests.test_bare_ctrip_domain_is_accepted) ... INFO:pc-login-test:携程 PC 浏览器已关闭，会话已保留；登录是否可用于报价仍需实机验收
+ok
+test_blank_page_is_not_reported_as_login_completed (test_pc_login.PcLoginTests.test_blank_page_is_not_reported_as_login_completed) ... ok
+test_blocked_manual_page_is_not_reported_as_login_completed (test_pc_login.PcLoginTests.test_blocked_manual_page_is_not_reported_as_login_completed) ... ok
+test_closed_original_tab_does_not_hide_logged_in_new_tab (test_pc_login.PcLoginTests.test_closed_original_tab_does_not_hide_logged_in_new_tab) ... INFO:pc-login-test:携程 PC 浏览器已关闭，会话已保留；登录是否可用于报价仍需实机验收
+ok
+test_desktop_login_reuses_profile_and_restores_mobile (test_pc_login.PcLoginTests.test_desktop_login_reuses_profile_and_restores_mobile) ... INFO:pc-login-test:携程 PC 浏览器已关闭，会话已保留；登录是否可用于报价仍需实机验收
+ok
+test_existing_mobile_cli_remains_available (test_pc_login.PcLoginTests.test_existing_mobile_cli_remains_available) ... ok
+test_lookalike_domain_is_not_accepted (test_pc_login.PcLoginTests.test_lookalike_domain_is_not_accepted) ... ok
+test_manual_navigation_can_use_new_tab (test_pc_login.PcLoginTests.test_manual_navigation_can_use_new_tab) ... INFO:pc-login-test:携程 PC 浏览器已关闭，会话已保留；登录是否可用于报价仍需实机验收
+ok
+test_manual_navigation_events_are_processed_before_url_check (test_pc_login.PcLoginTests.test_manual_navigation_events_are_processed_before_url_check) ... INFO:pc-login-test:携程 PC 浏览器已关闭，会话已保留；登录是否可用于报价仍需实机验收
+ok
+test_new_tab_events_are_processed_before_page_list_check (test_pc_login.PcLoginTests.test_new_tab_events_are_processed_before_page_list_check) ... INFO:pc-login-test:携程 PC 浏览器已关闭，会话已保留；登录是否可用于报价仍需实机验收
+ok
+test_noninteractive_input_is_not_reported_as_completed (test_pc_login.PcLoginTests.test_noninteractive_input_is_not_reported_as_completed) ... ok
+test_page_read_failure_restores_mode (test_pc_login.PcLoginTests.test_page_read_failure_restores_mode) ... ok
+test_pc_cli_does_not_start_database_or_monitoring (test_pc_login.PcLoginTests.test_pc_cli_does_not_start_database_or_monitoring) ... ok
+test_cloud_round_skips_missing_session_and_still_exports_other_platforms (test_round_trip_comparison.ComparisonTest.test_cloud_round_skips_missing_session_and_still_exports_other_platforms) ... INFO:cloud-comparison-test:===== 开始一轮抓取 =====
+INFO:cloud-comparison-test:[采集状态] ctrip SHA->OSA 2027-02-15 返=2027-02-22 ok (0ms)
+INFO:cloud-comparison-test:[采集状态] tongcheng SHA->OSA 2027-02-15 返=2027-02-22 login_required (0ms)
+INFO:cloud-comparison-test:[采集状态] fliggy SHA->OSA 2027-02-15 返=2027-02-22 ok (0ms)
+INFO:cloud-comparison-test:[联合比价] 上海全部机场↔大阪全部机场 联合比价 · 本轮未确认预算内方案
+去程 2027-02-15 / 回程 2027-02-22，预算 ¥2,800。
+
+**当前已核实方案 · 按含两程托运总价排序**
+本轮暂无两程托运均已核实的报价。
+
+**原始票价 · 按平台报出的往返票价排序**
+- 携程 · NH976 / NH975 · 列表往返起价 ¥2,800.00 · 去程托运 待确认 / 回程托运 待确认
+- 飞猪 · NH976 / NH975 · 列表往返起价 ¥2,800.00 · 去程托运 待确认 / 回程托运 待确认
+
+另有 2 条票价可能影响榜单。其中 0 条是未配对航班的参考价，2 条托运待核实。最低待核实票价为 携程 ¥2,800.00。
+
+**各平台采集情况**
+- 携程 · 已返回 1 条，托运待核实 1 条。
+- 同程 · 需登录，本轮无报价。
+- 飞猪 · 已返回 1 条，托运待核实 1 条。
+INFO:cloud-comparison-test:===== 本轮抓取结束 =====
+ok
+test_command_lists_ticket_prices_when_no_baggage_total_is_verified (test_round_trip_comparison.ComparisonTest.test_command_lists_ticket_prices_when_no_baggage_total_is_verified) ... ok
+test_fixed_command_uses_configured_list_and_accepts_override (test_round_trip_comparison.ComparisonTest.test_fixed_command_uses_configured_list_and_accepts_override) ... ok
+test_notification_explains_partial_results_and_list_only_prices (test_round_trip_comparison.ComparisonTest.test_notification_explains_partial_results_and_list_only_prices) ... INFO:notification-test:[联合比价] 上海↔大阪 联合比价 · 预算内 ¥2,757
+去程 2027-02-15 / 回程 2027-02-22，预算 ¥2,800。
+
+**当前已核实方案 · 按含两程托运总价排序**
+- 第 1 名 · 飞猪 · 春秋航空 9C6575 / 春秋航空 9C6576 · ¥2,757.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+- 第 1 名 · 飞猪 · 春秋航空 9C6575 / 春秋航空 9C6576 · ¥2,757.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+- 第 1 名 · 飞猪 · 春秋航空 9C6575 / 春秋航空 9C6576 · ¥2,757.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+- 第 1 名 · 飞猪 · 春秋航空 9C6575 / 春秋航空 9C6576 · ¥2,757.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+- 第 5 名 · 携程 · 春秋航空 9C6575 / 春秋航空 9C6576 · ¥3,034.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+- 第 5 名 · 携程 · 春秋航空 9C6575 / 春秋航空 9C6576 · ¥3,034.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+- 第 5 名 · 携程 · 春秋航空 9C6575 / 春秋航空 9C6576 · ¥3,034.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+
+**原始票价 · 按平台报出的往返票价排序**
+- 携程 · NH976 · 列表往返起价 ¥2,555.00 · 往返航班未配对
+- 携程 · NH976 · 列表往返起价 ¥2,555.00 · 往返航班未配对
+- 携程 · NH976 · 列表往返起价 ¥2,555.00 · 往返航班未配对
+- 携程 · 9C6575 / 9C6576 · 往返含税票价 ¥2,724.00 · 去程托运 待确认 / 回程托运 待确认
+- 飞猪 · 9C6575 / 9C6576 · 列表往返起价 ¥2,757.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+
+另有 4 条票价可能影响榜单。其中 3 条是未配对航班的参考价，1 条托运待核实。最低待核实票价为 携程 ¥2,555.00。
+- 携程 · 9C6575 / 9C6576 · ¥2,724.00 · 票面标注 无免费托运行李 · 两程托运范围待核实
+
+**各平台采集情况**
+- 携程 · 已返回 9 条（部分托运规则未读全），含两程托运已核实 3 条、托运待核实 1 条、仅参考价 3 条、需另购托运 2 条。
+- 同程 · 采集失败（报价接口返回 HTTP 406），本轮无报价。
+- 飞猪 · 已返回 8 条（本轮遇到验证），含两程托运已核实 4 条、需另购托运 4 条。
+ok
+test_one_round_compares_verified_totals_and_preserves_incomplete_platforms (test_round_trip_comparison.ComparisonTest.test_one_round_compares_verified_totals_and_preserves_incomplete_platforms) ... ok
+test_scheduled_round_combines_prices_and_sends_only_one_board (test_round_trip_comparison.ComparisonTest.test_scheduled_round_combines_prices_and_sends_only_one_board) ... INFO:joint-monitor-test:===== 开始一轮抓取 =====
+INFO:joint-monitor-test:[采集状态] ctrip SHA->OSA 2027-02-15 返=2027-02-22 ok (0ms)
+INFO:joint-monitor-test:[采集状态] tongcheng SHA->OSA 2027-02-15 返=2027-02-22 ok (0ms)
+INFO:joint-monitor-test:[联合比价] 上海全部机场↔大阪全部机场 联合比价 · 预算内 ¥2,553
+去程 2027-02-15 / 回程 2027-02-22，预算 ¥2,800。
+
+**当前已核实方案 · 按含两程托运总价排序**
+- 第 1 名 · 同程 · 全日空 NH976 / 全日空 NH975 · ¥2,553.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+- 第 2 名 · 携程 · 全日空 NH976 / 全日空 NH975 · ¥2,755.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+
+**原始票价 · 按平台报出的往返票价排序**
+- 同程 · NH976 / NH975 · 列表往返起价 ¥2,300.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 无免费托运
+- 同程 · NH976 / NH975 · 列表往返起价 ¥2,553.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+- 携程 · NH976 / NH975 · 列表往返起价 ¥2,755.00 · 去程托运 票价已含（2 件、23 kg） / 回程托运 票价已含（2 件、23 kg）
+
+**各平台采集情况**
+- 携程 · 已返回 1 条，含两程托运已核实 1 条。
+- 同程 · 已返回 2 条，含两程托运已核实 1 条、需另购托运 1 条。
+INFO:joint-monitor-test:===== 本轮抓取结束 =====
+ok
+test_failed_callback_does_not_cancel_later_runs (test_scheduler.SchedulerTests.test_failed_callback_does_not_cancel_later_runs) ... INFO:apscheduler.scheduler:Adding job tentatively -- it will be properly scheduled when the scheduler starts
+INFO:apscheduler.scheduler:Added job "run_scheduler.<locals>.wrapped" to job store "default"
+INFO:apscheduler.scheduler:Scheduler started
+INFO:apscheduler.executors.default:Running job "run_scheduler.<locals>.wrapped (trigger: interval[0:00:00.120000], next run at: 2026-11-30 10:33:28 CST)" (scheduled at 2026-11-30 10:33:28.899875+08:00)
+INFO:apscheduler.executors.default:Job "run_scheduler.<locals>.wrapped (trigger: interval[0:00:00.120000], next run at: 2026-11-30 10:33:29 CST)" executed successfully
+INFO:apscheduler.scheduler:Scheduler has been shut down
+ok
+test_jitter_enabled_without_startup_query_is_scheduled (test_scheduler.SchedulerTests.test_jitter_enabled_without_startup_query_is_scheduled) ... INFO:apscheduler.scheduler:Adding job tentatively -- it will be properly scheduled when the scheduler starts
+INFO:apscheduler.scheduler:Added job "run_scheduler.<locals>.wrapped" to job store "default"
+INFO:apscheduler.scheduler:Scheduler started
+INFO:apscheduler.scheduler:Scheduler has been shut down
+ok
+test_joint_monitor_uses_configured_shanghai_clock_times (test_scheduler.SchedulerTests.test_joint_monitor_uses_configured_shanghai_clock_times) ... ok
+test_periodic_runs_continue_after_startup_query (test_scheduler.SchedulerTests.test_periodic_runs_continue_after_startup_query) ... INFO:apscheduler.scheduler:Adding job tentatively -- it will be properly scheduled when the scheduler starts
+INFO:apscheduler.scheduler:Added job "run_scheduler.<locals>.wrapped" to job store "default"
+INFO:apscheduler.scheduler:Scheduler started
+INFO:apscheduler.executors.default:Running job "run_scheduler.<locals>.wrapped (trigger: interval[0:00:00.120000], next run at: 2026-11-30 10:33:29 CST)" (scheduled at 2026-11-30 10:33:29.026090+08:00)
+INFO:apscheduler.executors.default:Job "run_scheduler.<locals>.wrapped (trigger: interval[0:00:00.120000], next run at: 2026-11-30 10:33:29 CST)" executed successfully
+INFO:apscheduler.scheduler:Scheduler has been shut down
+ok
+test_periodic_runs_without_startup_query (test_scheduler.SchedulerTests.test_periodic_runs_without_startup_query) ... INFO:apscheduler.scheduler:Adding job tentatively -- it will be properly scheduled when the scheduler starts
+INFO:apscheduler.scheduler:Added job "run_scheduler.<locals>.wrapped" to job store "default"
+INFO:apscheduler.scheduler:Scheduler started
+INFO:apscheduler.executors.default:Running job "run_scheduler.<locals>.wrapped (trigger: interval[0:00:00.120000], next run at: 2026-11-30 10:33:29 CST)" (scheduled at 2026-11-30 10:33:29.160746+08:00)
+INFO:apscheduler.executors.default:Job "run_scheduler.<locals>.wrapped (trigger: interval[0:00:00.120000], next run at: 2026-11-30 10:33:29 CST)" executed successfully
+INFO:apscheduler.executors.default:Running job "run_scheduler.<locals>.wrapped (trigger: interval[0:00:00.120000], next run at: 2026-11-30 10:33:29 CST)" (scheduled at 2026-11-30 10:33:29.280746+08:00)
+INFO:apscheduler.executors.default:Job "run_scheduler.<locals>.wrapped (trigger: interval[0:00:00.120000], next run at: 2026-11-30 10:33:29 CST)" executed successfully
+INFO:apscheduler.scheduler:Scheduler has been shut down
+ok
+test_api_uses_direct_route_without_inheriting_system_proxy (test_session_upload.SessionUploadTests.test_api_uses_direct_route_without_inheriting_system_proxy) ... ok
+test_encrypted_upload_contains_only_allowed_state_and_no_secret_output (test_session_upload.SessionUploadTests.test_encrypted_upload_contains_only_allowed_state_and_no_secret_output) ... ok
+test_existing_main_only_environment_accepted (test_session_upload.SessionUploadTests.test_existing_main_only_environment_accepted) ... ok
+test_open_environment_refused_before_reading_local_session (test_session_upload.SessionUploadTests.test_open_environment_refused_before_reading_local_session) ... ok
+test_contexts_restore_two_storage_types_and_cookie_scope_before_navigation (test_tongcheng_contexts.ContextBrowserTests.test_contexts_restore_two_storage_types_and_cookie_scope_before_navigation) ... ok
+test_406_variants_and_safe_fields (test_tongcheng_contexts.EvidenceTests.test_406_variants_and_safe_fields) ... ok
+test_observer_failure_and_sensitive_headers_are_contained (test_tongcheng_contexts.EvidenceTests.test_observer_failure_and_sensitive_headers_are_contained) ... ok
+test_only_tongcheng_preview_can_select_context_and_uses_isolated_history (test_tongcheng_contexts.EvidenceTests.test_only_tongcheng_preview_can_select_context_and_uses_isolated_history) ... ok
+test_adult_checked_is_independent_of_hand_and_child (test_tongcheng_details.TongchengDetailTests.test_adult_checked_is_independent_of_hand_and_child) ... ok
+test_baggage_table_uses_checked_cells_and_preserves_direction_scope (test_tongcheng_details.TongchengDetailTests.test_baggage_table_uses_checked_cells_and_preserves_direction_scope) ... ok
+test_both_directions_required_for_budget (test_tongcheng_details.TongchengDetailTests.test_both_directions_required_for_budget) ... ok
+test_card_badges_bind_later_baggage_lines_to_their_own_legs (test_tongcheng_details.TongchengDetailTests.test_card_badges_bind_later_baggage_lines_to_their_own_legs) ... ok
+test_checked_baggage_wording_from_screenshots (test_tongcheng_details.TongchengDetailTests.test_checked_baggage_wording_from_screenshots) ... ok
+test_clicking_baggage_link_reads_the_new_table_not_an_existing_one (test_tongcheng_details.TongchengDetailTests.test_clicking_baggage_link_reads_the_new_table_not_an_existing_one) ... ok
+test_displayed_flight_number_padding_does_not_match_codeshare_suffix (test_tongcheng_details.TongchengDetailTests.test_displayed_flight_number_padding_does_not_match_codeshare_suffix) ... ok
+test_expanded_fares_preserve_inline_and_read_separate_direction_tabs (test_tongcheng_details.TongchengDetailTests.test_expanded_fares_preserve_inline_and_read_separate_direction_tabs) ... ok
+test_fare_inventory_can_use_page_without_api_and_keeps_non_ranking_fares (test_tongcheng_details.TongchengDetailTests.test_fare_inventory_can_use_page_without_api_and_keeps_non_ranking_fares) ... ok
+test_inline_quota_requires_direction_before_it_counts (test_tongcheng_details.TongchengDetailTests.test_inline_quota_requires_direction_before_it_counts) ... ok
+test_plain_tax_fare_requires_economy_and_no_ambiguous_addons (test_tongcheng_details.TongchengDetailTests.test_plain_tax_fare_requires_economy_and_no_ambiguous_addons) ... ok
+test_reader_can_continue_when_upstream_list_parsing_fails (test_tongcheng_details.TongchengDetailTests.test_reader_can_continue_when_upstream_list_parsing_fails) ... ok
+test_target_pair_does_not_follow_new_cheapest_unrelated_offer (test_tongcheng_details.TongchengDetailTests.test_target_pair_does_not_follow_new_cheapest_unrelated_offer) ... ok
+test_actions_persistent_profile_restores_state_and_is_deleted (test_tongcheng_pc.UpstreamTests.test_actions_persistent_profile_restores_state_and_is_deleted) ... ok
+test_business_444_is_not_empty (test_tongcheng_pc.UpstreamTests.test_business_444_is_not_empty) ... INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：往返列表未解析到含税总价，0 条
+ok
+test_cloud_diagnostic_identifies_redirect_without_recording_private_path (test_tongcheng_pc.UpstreamTests.test_cloud_diagnostic_identifies_redirect_without_recording_private_path) ... ok
+test_cloud_verification_stops_detail_and_keeps_prior_list_quote (test_tongcheng_pc.UpstreamTests.test_cloud_verification_stops_detail_and_keeps_prior_list_quote) ... ok
+test_detail_expansion_gets_later_rows_from_the_same_collector (test_tongcheng_pc.UpstreamTests.test_detail_expansion_gets_later_rows_from_the_same_collector) ... INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：同程 PC 国际往返列表（含税总价），1 条
+ok
+test_list_406_does_not_attempt_fare_details_or_classify_as_empty (test_tongcheng_pc.UpstreamTests.test_list_406_does_not_attempt_fare_details_or_classify_as_empty) ... INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：往返列表未解析到含税总价，0 条
+ok
+test_list_406_takes_priority_over_empty_ui (test_tongcheng_pc.UpstreamTests.test_list_406_takes_priority_over_empty_ui) ... INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：站点明确无可售往返，0 条
+ok
+test_list_406_trace_keeps_http_metadata_and_no_unexecuted_detail_stages (test_tongcheng_pc.UpstreamTests.test_list_406_trace_keeps_http_metadata_and_no_unexecuted_detail_stages) ... INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：往返列表未解析到含税总价，0 条
+ok
+test_login_and_query_use_same_upstream_browser_profile (test_tongcheng_pc.UpstreamTests.test_login_and_query_use_same_upstream_browser_profile) ... ok
+test_login_missing_auth_does_not_overwrite_previous_snapshot (test_tongcheng_pc.UpstreamTests.test_login_missing_auth_does_not_overwrite_previous_snapshot) ... ok
+test_navigation_timeout_keeps_timeout_status (test_tongcheng_pc.UpstreamTests.test_navigation_timeout_keeps_timeout_status) ... WARNING:offline-tongcheng:[tongcheng][intl-rt] 导航异常: TimeoutError
+INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：往返页导航异常，0 条
+ok
+test_no_response_and_invalid_pair_remain_distinct (test_tongcheng_pc.UpstreamTests.test_no_response_and_invalid_pair_remain_distinct) ... INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：往返列表未解析到含税总价，0 条
+INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：往返列表未解析到含税总价，0 条
+ok
+test_original_initialization_and_snapshot_restore (test_tongcheng_pc.UpstreamTests.test_original_initialization_and_snapshot_restore) ... ok
+test_original_rt_branch_returns_strict_pair_and_counts_request (test_tongcheng_pc.UpstreamTests.test_original_rt_branch_returns_strict_pair_and_counts_request) ... INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：同程 PC 国际往返列表（含税总价），1 条
+ok
+test_page_http_rejection_is_blocked (test_tongcheng_pc.UpstreamTests.test_page_http_rejection_is_blocked) ... INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：往返列表未解析到含税总价，0 条
+ok
+test_plain_login_prompt_is_classified (test_tongcheng_pc.UpstreamTests.test_plain_login_prompt_is_classified) ... INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：同程国际往返需登录，0 条
+ok
+test_simple_challenge_reaches_original_solver_and_reload (test_tongcheng_pc.UpstreamTests.test_simple_challenge_reaches_original_solver_and_reload) ... INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：同程 PC 国际往返列表（含税总价），1 条
+ok
+test_strong_challenge_stops_without_solver (test_tongcheng_pc.UpstreamTests.test_strong_challenge_stops_without_solver) ... INFO:offline-tongcheng:[tongcheng][intl-rt] SHA→OSA 返 2027-02-22：同程国际往返人机验证，0 条
+ok
+test_default_command_enables_baggage_details_and_list_only_opts_out (test_tongcheng_pc.VerificationScriptTests.test_default_command_enables_baggage_details_and_list_only_opts_out) ... ok
+test_login_and_access_denial_have_distinct_statuses (test_tongcheng_round_trip.TongchengRoundTripTests.test_login_and_access_denial_have_distinct_statuses) ... ok
+test_only_matching_pairs_with_explicit_tax_total_are_parsed (test_tongcheng_round_trip.TongchengRoundTripTests.test_only_matching_pairs_with_explicit_tax_total_are_parsed) ... ok
+test_url_contains_one_round_trip_and_both_dates (test_tongcheng_round_trip.TongchengRoundTripTests.test_url_contains_one_round_trip_and_both_dates) ... ok
+
+----------------------------------------------------------------------
+Ran 222 tests in 77.567s
+
+OK

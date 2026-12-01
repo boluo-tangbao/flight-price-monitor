@@ -20,15 +20,28 @@ HOSTS = {
     "tiflight.ly.com", "m.ly.com", "passport.ly.com", "login.ly.com",
     "r.fliggy.com", "sijipiao.fliggy.com", "login.taobao.com", "login.fliggy.com",
 }
-PATHS = {"/", "/iflight/book1.html", "/miflightapi/ts/list",
+PATHS = {"/", "/iflight/book1.html", "/miflightapi/ts/list", "/antispider_v2/as/capshow",
          "/ie/flight_search_result.htm", "/cheapestCalendar/pc"}
 NUMBER_FIELDS = {
     "candidates", "scanned", "valid_quotes", "fare_rows", "price_cny",
     "http_status", "responses", "payloads", "matched_rows", "body_lines",
     "outbound_buttons", "tax_labels", "fare_limit", "planned_candidates",
     "popup_close_ms", "popup_open_ms", "rule_wait_ms", "tab_wait_ms",
+    "content_length", "retry_after",
 }
 RULE_FIELDS = {"outbound_rule", "inbound_rule"}
+WIRE_ENUMS = {
+    "method": {"GET", "POST", "HEAD", "OPTIONS", "other"},
+    "resource_type": {"document", "xhr", "fetch", "script", "other"},
+    "content_type": {"application/json", "text/html", "text/plain", "application/octet-stream",
+                     "text/javascript", "application/javascript", "application/problem+json",
+                     "other_or_missing"},
+    "body_category": {"body_not_inspected", "body_unavailable", "empty", "html_error", "login_html",
+                      "verification_html", "invalid_json", "unexpected_json", "business_rejection_json",
+                      "unrecognized_body"},
+    "body_inspection_limit": {"encoded_body", "size_unknown", "size_limit"},
+    "search_parameter": {"matching", "different", "missing"},
+}
 
 
 def safe_location(url):
@@ -102,6 +115,12 @@ def _fields(values):
             safe[key] = value
         elif key == "popup_binding" and value in ("control_reference", "fare_container", "closed_then_opened"):
             safe[key] = value
+        elif key in WIRE_ENUMS and isinstance(value, str) and value in WIRE_ENUMS[key]:
+            safe[key] = value
+        elif key == "auth_cookie_names_sent":
+            if value is None or isinstance(value, list):
+                safe[key] = (None if value is None else
+                             [name for name in ("memberIdNew", "cnUser") if name in value])
     return safe
 
 

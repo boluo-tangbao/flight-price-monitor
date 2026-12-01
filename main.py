@@ -176,6 +176,7 @@ def main():
     ap.add_argument("--compare", action="store_true", help="按 comparison 配置做多平台联合监控")
     ap.add_argument("--cloud", action="store_true", help="从 Actions Secrets 加载三平台会话并导出联合结果")
     ap.add_argument("--cloud-platform", choices=["tongcheng"], help="只诊断该云端平台，不发微信")
+    ap.add_argument("--preview-db", type=Path, help="Isolated database for a Tongcheng-only cloud preview")
     ap.add_argument("--browser-channel", choices=["chromium", "chrome", "msedge"],
                     help="携程电脑版使用的浏览器；登录和采集使用相同选项")
     ap.add_argument("--login", metavar="PLATFORM",
@@ -185,6 +186,8 @@ def main():
         ap.error("--cloud requires --compare --once and cannot be used with --login")
     if args.cloud_platform and not args.cloud:
         ap.error("--cloud-platform requires --cloud")
+    if args.preview_db and not args.cloud_platform:
+        ap.error("--preview-db requires --cloud-platform tongcheng")
 
     cfg_path = Path(args.config)
     if not cfg_path.exists():
@@ -222,7 +225,13 @@ def main():
             crawler.interactive_login()
         return
 
-    storage = PriceStorage(out.get("db_path", "data/prices.db"))
+    db_path = out.get("db_path", "data/prices.db")
+    if args.cloud_platform:
+        preview_db = args.preview_db or Path(db_path).with_name("tongcheng-preview") / "prices.db"
+        if preview_db.resolve() == Path(db_path).resolve():
+            ap.error("--preview-db must differ from the monitoring database")
+        db_path = str(preview_db)
+    storage = PriceStorage(db_path)
     notifier = None if args.cloud_platform else build_notifier(cfg.get("notifier"), logger)
     if notifier:
         logger.info("已启用推送: %s", type(notifier).__name__)

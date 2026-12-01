@@ -10,10 +10,11 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock, call, patch
+from unittest.mock import Mock, patch
 
 from core.collection import FetchFailure, FetchResult, collect, result_summary
 from crawlers.tongcheng_pc import TongchengDesktop
+from crawlers.tongcheng_diagnostics import VERIFICATION_REQUIRED, is_list_verification
 from crawlers.tongcheng_roundtrip import cloud_report_diagnostics, desktop, fetch_round_trip
 from crawlers.tongcheng_upstream import browser, captcha, challenge
 from scripts import verify_tongcheng_round_trip
@@ -51,6 +52,7 @@ class Page:
 
     def inner_text(self, *a, **k): return self.body
     def content(self): return self.html
+    def is_closed(self): return False
     def wait_for_timeout(self, *a): pass
     def set_default_timeout(self, *a): pass
     def set_default_navigation_timeout(self, *a): pass
@@ -69,6 +71,15 @@ def offer():
 
 
 class VerificationScriptTests(unittest.TestCase):
+    def test_only_recognizes_the_first_party_verification_path(self):
+        for value in ("/antispider_v2/as/capshow?sign=fixture",
+                      "https://www.ly.com/antispider_v2/as/capshow?sign=fixture"):
+            self.assertTrue(is_list_verification(value))
+        for value in ("https://example.invalid/antispider_v2/as/capshow",
+                      "/antispider_v2/as/capshow-copy",
+                      '{"message":"/antispider_v2/as/capshow"}', "not JSON"):
+            self.assertFalse(is_list_verification(value))
+
     def test_default_command_enables_baggage_details_and_list_only_opts_out(self):
         route = SimpleNamespace(from_code=TRIP[0], to_code=TRIP[1],
                                 dates=[TRIP[2]], return_dates=[TRIP[3]])
@@ -159,10 +170,8 @@ class UpstreamTests(unittest.TestCase):
                 self.assertTrue(profile.is_dir())
                 self.assertNotEqual(profile, Path(self.root.name) / "tongcheng-pc")
                 self.assertEqual(options["channel"], "chromium")
-                self.assertEqual(ctx.method_calls[:3], [
-                    call.set_storage_state({"cookies": [], "origins": origins}),
-                    call.cookies(), call.add_cookies([cookie]),
-                ])
+                ctx.set_storage_state.assert_called_once_with({"cookies": [cookie], "origins": origins})
+                ctx.add_cookies.assert_not_called()
             engine.launch.assert_not_called()
             ctx.close.assert_called_once()
             ctx.storage_state.assert_not_called()
@@ -195,8 +204,7 @@ class UpstreamTests(unittest.TestCase):
         self.assertEqual(rows[0].return_flight_no, "NH973")
         self.assertEqual(self.crawler.round_trip_searches, 1)
         self.assertEqual(self.crawler.round_trip_diagnostics["offer_rows_seen"], 1)
-        reply.json.assert_called_once_with()
-        reply.text.assert_not_called()
+        reply.text.assert_called_once_with()
 
     def test_detail_expansion_gets_later_rows_from_the_same_collector(self):
         self.crawler.config.update(tongcheng_round_trip_fare_details=True, tongcheng_keep_list_quotes=True)
@@ -207,7 +215,8 @@ class UpstreamTests(unittest.TestCase):
         ], "done": 1}})
         page = Page([initial])
 
-        def inspect(active_page, itinerary, fallback, access, diagnostics, *, preferred_pair, current_quotes):
+        def inspect(active_page, itinerary, fallback, access, diagnostics, *,
+                    preferred_pair, current_quotes, verification_checkpoint):
             self.assertIs(active_page, page)
             self.assertEqual([(quote.return_flight_no, quote.price) for quote in fallback], [("NH973", 2450)])
             page.emit_response(later)
@@ -221,19 +230,16 @@ class UpstreamTests(unittest.TestCase):
         self.assertEqual([quote.price for quote in rows], [2400, 2700])
         self.assertEqual(self.crawler.round_trip_diagnostics["matched_offer_rows"], 3)
         for reply in (initial, later):
-            reply.json.assert_called_once_with()
-            reply.text.assert_not_called()
+            reply.text.assert_called_once_with()
 
-    def test_simple_challenge_reaches_original_solver_and_reload(self):
+    def test_simple_challenge_stops_without_solver_or_reload(self):
         page = Page([response(offer())], "请完成拼图验证", '<div class="slide-verify"></div>')
-        def solved(*args, **kwargs):
-            page.body = "同程旅行"
-            return {"ok": True}
-        with patch.object(captcha, "attempt", side_effect=solved) as attempt:
-            self.assertEqual(len(self.run_page(page)), 1)
-        attempt.assert_called_once()
-        self.assertEqual(page.reloads, 1)
-        self.assertEqual(self.crawler.round_trip_searches, 2)
+        with patch.object(captcha, "attempt") as attempt, self.assertRaises(FetchFailure) as error:
+            self.run_page(page)
+        self.assertEqual(error.exception.status, "blocked")
+        attempt.assert_not_called()
+        self.assertEqual(page.reloads, 0)
+        self.assertEqual(self.crawler.round_trip_searches, 1)
 
     def test_strong_challenge_stops_without_solver(self):
         with patch.object(captcha, "attempt") as attempt, self.assertRaises(FetchFailure) as err:
@@ -253,6 +259,124 @@ class UpstreamTests(unittest.TestCase):
         self.assertEqual(str(err.exception), "tongcheng_list_request_rejected_444")
         self.assertEqual(self.crawler.round_trip_diagnostics["list_business_codes"], [444])
 
+    def test_cloud_verification_stops_detail_and_keeps_prior_list_quote(self):
+        self.crawler.config["tongcheng_round_trip_fare_details"] = True
+        self.crawler.cloud_storage_state = {"cookies": [], "origins": []}
+        page = Page([response(offer()), response({}, status=406)], body="请完成人机验证")
+        with patch("crawlers.tongcheng_fare_details.read_fare_inventory") as details, \
+                self.assertRaises(FetchFailure) as outcome:
+            self.run_page(page)
+        self.assertEqual(outcome.exception.status, "blocked")
+        self.assertEqual([quote.price for quote in outcome.exception.prices], [2450])
+        self.assertEqual(self.crawler.round_trip_searches, 1)
+        self.assertEqual(page.reloads, 0)
+        details.assert_not_called()
+
+    def test_capshow_is_blocked_and_preserves_prior_quotes_in_background(self):
+        self.crawler.config.update(tongcheng_wait_for_verification=True,
+                                   tongcheng_round_trip_fare_details=True)
+        self.crawler.cloud_storage_state = {"cookies": [], "origins": []}
+        hit = response("/antispider_v2/as/capshow?sign=private-fixture")
+        hit.text.return_value = json.loads(hit.text.return_value)
+        page = Page([response(offer()), hit])
+        self.crawler.name = "tongcheng"
+        self.crawler.fetch_round_trip = lambda *_: self.run_page(page)
+        with patch("crawlers.tongcheng_fare_details.read_fare_inventory") as details, \
+                patch("crawlers.tongcheng_pc.dispatch_browser_challenge") as dispatch:
+            result = collect(self.crawler, *TRIP)
+        self.assertEqual((result.status, result.evidence), ("blocked", VERIFICATION_REQUIRED))
+        self.assertEqual([quote.price for quote in result.prices], [2450])
+        self.assertEqual(self.crawler.round_trip_searches, 1)
+        self.assertEqual(result_summary(result, "tongcheng", *TRIP)["execution"], "partial")
+        record = self.crawler.round_trip_diagnostics
+        self.assertEqual(record["list_verification_count"], 1)
+        self.assertEqual(record["list_verification_outcome"], "stopped")
+        serialized = json.dumps(result.diagnostics)
+        self.assertIn("/antispider_v2/as/capshow", serialized)
+        self.assertNotIn("invalid_list_json", serialized)
+        self.assertNotIn("private-fixture", serialized)
+        details.assert_not_called()
+        dispatch.assert_not_called()
+
+    def test_manual_hook_resumes_only_after_a_fresh_valid_response(self):
+        self.crawler.config["tongcheng_wait_for_verification"] = True
+        # JSON-string form is also a verification response and must not count as a payload.
+        hit = response("/antispider_v2/as/capshow?sign=private-fixture")
+        page = Page([hit], "请完成人机验证")
+        followup = response(offer())
+
+        def page_progress(_):
+            if page.body == "请完成人机验证":
+                page.body = "同程旅行"
+                page.emit_response(followup)
+
+        page.wait_for_timeout = Mock(side_effect=page_progress)
+        with patch.object(captcha, "attempt") as solver:
+            rows = self.run_page(page)
+        self.assertEqual([quote.price for quote in rows], [2450])
+        self.assertEqual(self.crawler.round_trip_diagnostics["list_verification_outcome"], "list_resumed")
+        self.assertEqual(self.crawler.round_trip_diagnostics["list_payload_count"], 1)
+        self.assertEqual(self.crawler.round_trip_searches, 1)
+        self.assertEqual(page.reloads, 0)
+        followup.text.assert_called_once_with()
+        solver.assert_not_called()
+
+    def test_manual_wait_does_not_accept_quotes_received_before_challenge(self):
+        self.crawler.config["tongcheng_wait_for_verification"] = True
+        page = Page([response(offer()), response("/antispider_v2/as/capshow")])
+        with patch("crawlers.tongcheng_pc.MANUAL_VERIFICATION_SECONDS", 3), \
+                self.assertRaises(FetchFailure) as exc:
+            self.run_page(page)
+        self.assertEqual((exc.exception.status, str(exc.exception)), ("blocked", VERIFICATION_REQUIRED))
+        self.assertEqual([quote.price for quote in exc.exception.prices], [2450])
+        self.assertEqual(self.crawler.round_trip_diagnostics["list_verification_outcome"], "timed_out")
+        self.assertEqual(self.crawler.round_trip_searches, 1)
+        self.assertEqual(page.reloads, 0)
+
+    def test_detail_checkpoint_resumes_only_when_its_business_data_returns(self):
+        self.crawler.config.update(tongcheng_wait_for_verification=True, tongcheng_round_trip_fare_details=True)
+        page = Page([response(offer())])
+        remaining = iter(("航班列表", "返程航班详情"))
+
+        def inspect(active_page, itinerary, fallback, access, diagnostics, *, verification_checkpoint, **kwargs):
+            diagnostics["detail_stage"] = "return_card"
+            active_page.body = "请完成人机验证"
+            active_page.wait_for_timeout = Mock(side_effect=lambda _: setattr(active_page, "body", next(remaining)))
+            ready = Mock(side_effect=lambda: active_page.body == "返程航班详情")
+            resumed = verification_checkpoint(ready)
+            self.assertEqual(resumed.detail, "detail_resumed")
+            self.assertEqual(ready.call_count, 2)
+            return fallback
+
+        with patch("crawlers.tongcheng_fare_details.read_fare_inventory", side_effect=inspect):
+            rows = self.run_page(page)
+        self.assertEqual([row.price for row in rows], [2450])
+        self.assertEqual(self.crawler.round_trip_searches, 1)
+        self.assertEqual(page.reloads, 0)
+
+    def test_manual_wait_stops_if_the_page_redirects_to_login(self):
+        self.crawler.config["tongcheng_wait_for_verification"] = True
+        page = Page([response(offer()), response("/antispider_v2/as/capshow")])
+
+        def login_redirect(_):
+            page.url = "https://passport.ly.com/?token=private-fixture"
+
+        page.wait_for_timeout = Mock(side_effect=login_redirect)
+        with self.assertRaises(FetchFailure) as exc:
+            self.run_page(page)
+        self.assertEqual((exc.exception.status, str(exc.exception)), ("login_required", "tongcheng_login_page"))
+        self.assertEqual([quote.price for quote in exc.exception.prices], [2450])
+        self.assertEqual(self.crawler.round_trip_diagnostics["list_verification_outcome"], "login_required")
+        page.wait_for_timeout.assert_called_once()
+
+    def test_other_malformed_200_stays_parse_error(self):
+        hit = response({})
+        hit.text.return_value = "non-JSON fixture"
+        with self.assertRaises(FetchFailure) as exc:
+            self.run_page(Page([hit]))
+        self.assertEqual((exc.exception.status, str(exc.exception)),
+                         ("parse_error", "tongcheng_list_response_not_usable"))
+
     def test_list_406_does_not_attempt_fare_details_or_classify_as_empty(self):
         self.crawler.config["tongcheng_round_trip_fare_details"] = True
         page = Page([response({}, status=406)], "同程旅行")
@@ -262,6 +386,13 @@ class UpstreamTests(unittest.TestCase):
         read.assert_not_called()
         self.assertEqual((err.exception.status, str(err.exception)), ("error", "tongcheng_list_http_406"))
         self.assertEqual(self.crawler.round_trip_searches, 1)
+
+    def test_list_406_takes_priority_over_empty_ui(self):
+        page = Page([response({}, status=406)], "暂无可售航班")
+        with self.assertRaises(FetchFailure) as error:
+            self.run_page(page)
+        self.assertEqual(error.exception.status, "error")
+        self.assertEqual(str(error.exception), "tongcheng_list_http_406")
 
     def test_list_406_trace_keeps_http_metadata_and_no_unexecuted_detail_stages(self):
         self.crawler.config["tongcheng_round_trip_fare_details"] = True
@@ -289,7 +420,8 @@ class UpstreamTests(unittest.TestCase):
         reply.text.assert_not_called()
 
     def test_page_http_rejection_is_blocked(self):
-        r = Mock(url="https://www.ly.com/iflight/book1.html", status=403)
+        r = Mock(url="https://www.ly.com/iflight/book1.html", status=403,
+                 request=SimpleNamespace(resource_type="document"))
         with self.assertRaises(FetchFailure) as err:
             self.run_page(Page([r]))
         self.assertEqual(err.exception.status, "blocked")
@@ -353,3 +485,26 @@ class UpstreamTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 with worker.browser(save_session="login"): pass
         self.assertEqual(Path(worker.session_state_path).read_text(encoding="utf-8"), old)
+
+    def test_verified_context_saves_only_site_state_and_preserves_newer_snapshot(self):
+        worker = TongchengDesktop(self.crawler)
+        path = Path(worker.session_state_path)
+        path.parent.mkdir(exist_ok=True)
+        site = {"name": "cnUser", "domain": ".ly.com", "path": "/", "value": "fixture", "expires": -1}
+        state = {"cookies": [site, dict(site, domain="unrelated.invalid")], "origins": [
+            {"origin": "https://www.ly.com", "localStorage": []},
+            {"origin": "https://unrelated.invalid", "localStorage": []},
+        ]}
+        ctx = Mock()
+        ctx.cookies.return_value = []
+        ctx.storage_state.return_value = state
+        with patch.object(browser, "sync_playwright") as pw, patch.object(browser, "kernel_major", return_value=151):
+            pw.return_value.__enter__.return_value.chromium.launch_persistent_context.return_value = ctx
+            with worker.browser(headless=False):
+                worker.verification_recovered = True
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8")),
+                             {"saved_at": 0, "cookies": [site], "origins": [state["origins"][0]]})
+            newer = {"saved_at": 321, "cookies": [dict(site, value="newer")], "origins": []}
+            with worker.browser(headless=False):
+                path.write_text(json.dumps(newer), encoding="utf-8")
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8")), newer)

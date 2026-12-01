@@ -5,6 +5,7 @@
 
 
 import os, sys, re, json, random, time, logging, tempfile, threading, zlib
+from math import isfinite
 from contextlib import ExitStack, contextmanager
 from typing import Optional
 from playwright.sync_api import sync_playwright, BrowserContext, Page, Response
@@ -572,12 +573,17 @@ class BaseCrawler:
         for c in saved or []:
             if not isinstance(c, dict) or not c.get("name"):
                 continue
+            try:
+                se = float(c.get("expires", -1))
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if not isfinite(se) or (se != -1 and se <= now):
+                continue
             cur = have.get(cls._cookie_key(c))
             if cur is None:
                 out.append(c)
                 continue
             try:
-                se = float(c.get("expires", -1))
                 ce = float(cur.get("expires", -1))
             except (TypeError, ValueError):
                 continue
@@ -965,10 +971,16 @@ class BaseCrawler:
                 # importing a persistent profile or saving account data to disk.
                 browser = p.chromium.launch(headless=hl, **_kw)
                 browser_cleanup.callback(browser.close)
-                ctx = browser.new_context(storage_state=cloud_state,
+                ctx = browser.new_context(storage_state=self._transport_state(),
                                           viewport=fp["viewport"], locale=fp["locale"],
                                           timezone_id=fp["timezone"],
                                           is_mobile=fp["is_mobile"], has_touch=fp["has_touch"])
+            elif getattr(self, "native_context_probe", False):
+                ctx = p.chromium.launch_persistent_context(
+                    user_data_dir=self.user_data_dir, headless=hl, viewport=fp["viewport"], locale=fp["locale"],
+                    timezone_id=fp["timezone"], is_mobile=fp["is_mobile"], has_touch=fp["has_touch"],
+                    **_kw,
+                )
             else:
                 ctx = p.chromium.launch_persistent_context(
                     user_data_dir=self.user_data_dir,
@@ -1013,11 +1025,14 @@ class BaseCrawler:
                     except Exception:
                         pass
             state = None
+            original_snapshot = None
             try:
                 if cloud_profile:
                     self._restore_cloud_profile(ctx)
                 # Chromium 重开可能丢弃 expires=-1 的会话 Cookie；快照
                 # 只补缺失/更旧的键，不覆盖档案里更新的持久 Cookie。
+                if cloud_state is None and not getattr(self, "native_context_probe", False):
+                    original_snapshot = self._read_session_state()
                 if cloud_state is None and os.path.isfile(self.session_state_path):
                     saved = self.load_session_cookies()
                     if saved:
@@ -1040,15 +1055,28 @@ class BaseCrawler:
                 # 采集成功后回写一次快照（沿用原 saved_at，不代表重新
                 # 登录）：否则短命会话 Cookie 只停留在登录那一刻，进程
                 # 重启后快照已过期，表现成「过一会又要登录」。
-                _refresh = cloud_state is None and self._should_refresh_snapshot(save_session)
+                _refresh = (cloud_state is None and not getattr(self, "native_context_probe", False)
+                            and save_session is None
+                            and (self._should_refresh_snapshot(save_session)
+                                 or getattr(self, "verification_recovered", False)))
                 try:
                     # 登录收尾必须走合并态：用户可能是在弹窗里完成的登录，
                     # 只取主页面 storage_state 会把弹窗里的凭证漏掉。
                     if save_session == "login":
                         state = self._collect_state(ctx)
-                    else:
-                        state = (ctx.storage_state()
-                                 if (save_session or _refresh) else None)
+                    elif _refresh:
+                        from core.cloud_session import minimal_state
+                        candidate = minimal_state(ctx.storage_state(), platform="tongcheng")
+                        if not self._session_state_allowed(candidate, None):
+                            self.diagnostics["session_snapshot_outcome"] = "auth_missing"
+                        elif original_snapshot != self._read_session_state():
+                            self.diagnostics["session_snapshot_outcome"] = "newer_snapshot_kept"
+                        else:
+                            # Publish while the browser still owns the profile.
+                            self._write_session_state(candidate, float(original_snapshot.get("saved_at") or 0))
+                            self.diagnostics["session_snapshot_outcome"] = "saved"
+                    elif save_session:
+                        state = ctx.storage_state()
                 except Exception as e:
                     # 验证窗口关得太快时上下文可能已经关闭；若周期快照
                     # 已成功，可以安全忽略收尾失败。登录窗口没有任何快照
@@ -1056,6 +1084,8 @@ class BaseCrawler:
                     if save_session == "login" and not self._session_snap_ok:
                         raise
                     state = None
+                    if _refresh:
+                        self.diagnostics["session_snapshot_outcome"] = "snapshot_unavailable"
                     if save_session:
                         self.logger.warning("[%s] 会话收尾快照失败: %s",
                                             self.name, e)
@@ -1063,7 +1093,7 @@ class BaseCrawler:
                 # 被拒页面在关上下文前落盘：同一个采集线程、同一个 page，
                 # 是 Playwright sync 唯一安全的截图时机
                 try:
-                    if cloud_state is None and self._scene_pending:
+                    if cloud_state is None and not getattr(self, "native_context_probe", False) and self._scene_pending:
                         self.capture_scene(self._last_page, tag="block")
                 except Exception:
                     pass
@@ -1093,7 +1123,7 @@ class BaseCrawler:
         self._watch_retry_after(page)
         # 挑战处置接缝：导航完成后交给已注册的处理器（没注册=纯转发，
         # 行为与开销都不变）。处理器解完自行 reload，采集器照常解析。
-        if getattr(self, "cloud_storage_state", None) is None:
+        if getattr(self, "cloud_storage_state", None) is None and not getattr(self, "stop_on_access", False):
             install_navigation_guard(page, lambda url: ChallengeContext(
                 plat=self.name, url=url, crawler=self))
         return page

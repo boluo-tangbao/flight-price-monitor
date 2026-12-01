@@ -51,6 +51,10 @@ class InternationalRoundTrip:
                 trace.page_location(page)
                 trace.step("list_response")
                 trace.page_location(page)
+                if self.check_verification(page):
+                    trace.step("list_response")
+                self.verification_stage = "list_response"
+                self.check_search_access(page)
                 deadline = time.monotonic() + 15
                 while time.monotonic() < deadline:
                     try:
@@ -58,10 +62,16 @@ class InternationalRoundTrip:
                     except Exception:
                         trace.issue("error", "list_wait_interrupted")
                         break
+                    waiting_at = time.monotonic()
+                    if self.check_verification(page):
+                        deadline += time.monotonic() - waiting_at
+                        trace.step("list_response")
+                    self.check_search_access(page)
                     rows, done = list_progress()
                     if rows and (done or time.monotonic() > deadline - 7):
                         break
 
+                self.check_verification(page)
                 url_now = page.url
                 rows, done = list_progress()
                 trace.note(url=url_now, valid_quotes=rows, list_done=done)

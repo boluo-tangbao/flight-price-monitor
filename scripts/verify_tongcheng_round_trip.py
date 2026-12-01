@@ -22,6 +22,10 @@ def main():
     ap.add_argument("--list-only", action="store_true", help="Read only listed round-trip prices")
     ap.add_argument("--diagnose", action="store_true",
                     help="Read fare details with stage counters and stop at any verification prompt")
+    ap.add_argument("--wait-for-verification", action="store_true",
+                    help="Keep the original browser open for manual verification")
+    ap.add_argument("--verification-timeout", type=int, default=90, metavar="SECONDS",
+                    help="Total verification window in seconds (1–900, default 90)")
     ap.add_argument("--outbound-flight", help="Keep the detail check on this outbound flight")
     ap.add_argument("--return-flight", help="Keep the detail check on this return flight")
     ap.add_argument("--browser-channel", choices=("msedge", "chrome"))
@@ -31,6 +35,10 @@ def main():
         ap.error('Specify both --outbound-flight and --return-flight')
     if args.login and args.diagnose:
         ap.error('Run --login and --diagnose separately')
+    if args.wait_for_verification and (args.login or args.diagnose):
+        ap.error('--wait-for-verification applies to a headed query; run it without --login or --diagnose')
+    if not 1 <= args.verification_timeout <= 900:
+        ap.error('--verification-timeout must be between 1 and 900 seconds')
     if args.list_only and (args.details or args.diagnose or args.outbound_flight):
         ap.error('--list-only cannot be combined with fare-detail options')
     read_details = not (args.login or args.list_only)
@@ -41,6 +49,8 @@ def main():
         "tongcheng_round_trip_fare_details": read_details,
         "tongcheng_keep_list_quotes": read_details and not args.outbound_flight,
         "slider": {"auto": False},
+        "tongcheng_wait_for_verification": args.wait_for_verification,
+        "tongcheng_verification_timeout_seconds": args.verification_timeout,
         "tongcheng_detail_pair": [args.outbound_flight, args.return_flight] if args.outbound_flight else None,
     }
     crawler = TongchengCrawler(settings, logging.getLogger("tongcheng_acceptance"))

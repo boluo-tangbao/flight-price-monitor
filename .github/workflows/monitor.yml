@@ -16,6 +16,11 @@ on:
         type: choice
         options: [all, tongcheng]
         default: all
+      preview_tongcheng_context:
+        description: 'Browser context for a Tongcheng-only preview'
+        type: choice
+        options: [persistent, ephemeral]
+        default: persistent
 
 permissions:
   contents: read
@@ -65,13 +70,18 @@ jobs:
         env:
           COMPARISON: ${{ inputs.preview_comparison == true || vars.FLIGHT_MONITOR_COMPARISON_ENABLED == 'true' }}
           TONGCHENG_ONLY: ${{ inputs.preview_comparison == true && inputs.preview_platform == 'tongcheng' }}
+          TONGCHENG_PREVIEW_CONTEXT: ${{ inputs.preview_tongcheng_context }}
           CTRIP_STORAGE_STATE_B64: ${{ (inputs.preview_comparison != true || inputs.preview_platform != 'tongcheng') && secrets.CTRIP_STORAGE_STATE_B64 || '' }}
           TONGCHENG_STORAGE_STATE_B64: ${{ (inputs.preview_comparison == true || vars.FLIGHT_MONITOR_COMPARISON_ENABLED == 'true') && secrets.TONGCHENG_STORAGE_STATE_B64 || '' }}
           FLIGGY_STORAGE_STATE_B64: ${{ (inputs.preview_comparison == true || vars.FLIGHT_MONITOR_COMPARISON_ENABLED == 'true') && (inputs.preview_comparison != true || inputs.preview_platform != 'tongcheng') && secrets.FLIGGY_STORAGE_STATE_B64 || '' }}
           SERVERCHAN_SEND_KEY: ${{ inputs.preview_comparison != true && (secrets.SERVERCHAN_SEND_KEY || secrets.SERVERCHAN_KEY) || '' }}
         run: |
           if [ "$TONGCHENG_ONLY" = "true" ]; then
-            TONGCHENG_PERSISTENT_PROFILE=true python main.py -c config.monitor.yaml --once --compare --cloud --cloud-platform tongcheng
+            preview_db="$FLIGHT_MONITOR_EXPORT_DIR/preview-tongcheng.db"
+            echo "FLIGHT_MONITOR_PREVIEW_DB=$preview_db" >> "$GITHUB_ENV"
+            persistent=true
+            if [ "$TONGCHENG_PREVIEW_CONTEXT" = "ephemeral" ]; then persistent=false; fi
+            TONGCHENG_PERSISTENT_PROFILE="$persistent" python main.py -c config.monitor.yaml --once --compare --cloud --cloud-platform tongcheng --preview-db "$preview_db"
           elif [ "$COMPARISON" = "true" ]; then
             python main.py -c config.monitor.yaml --once --compare --cloud
           else
@@ -83,7 +93,8 @@ jobs:
         env:
           PROCESS_OUTCOME: ${{ steps.collect.outcome }}
         run: |
-          python scripts/collection_status.py --run-id "$FLIGHT_MONITOR_RUN_ID" \
+          python scripts/collection_status.py --db "${FLIGHT_MONITOR_PREVIEW_DB:-data/prices.db}" \
+            --run-id "$FLIGHT_MONITOR_RUN_ID" \
             --out "$FLIGHT_MONITOR_EXPORT_DIR/collection-status.json" \
             --evidence-out "$FLIGHT_MONITOR_EXPORT_DIR/collection-evidence.json" \
             --summary "$GITHUB_STEP_SUMMARY" --process-outcome "$PROCESS_OUTCOME"

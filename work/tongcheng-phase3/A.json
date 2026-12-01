@@ -1,0 +1,231 @@
+{
+  "group": "A",
+  "mode": "full_profile",
+  "query": [
+    "SHA",
+    "OSA",
+    "2027-02-15",
+    "2027-02-22"
+  ],
+  "status": "error",
+  "evidence": "tongcheng_list_http_406",
+  "execution": "failed",
+  "data": {
+    "valid_quotes": 0,
+    "list_quotes": 0,
+    "specific_fares": 0,
+    "calendar_references": 0,
+    "both_legs_verified": 0,
+    "baggage_unverified": 0,
+    "baggage_purchase_required": 0
+  },
+  "coverage": {
+    "scope": "tongcheng_list",
+    "planned": {
+      "searches": 1
+    },
+    "actual": {
+      "searches": 1,
+      "list_responses": 2,
+      "list_candidates": 0
+    },
+    "state": "incomplete",
+    "termination_reasons": [
+      "tongcheng_list_http_406",
+      "error"
+    ]
+  },
+  "trace_id": "a40571dcdc8a4e418e092bb573239dfb",
+  "trace": {
+    "run_id": "0f6f80b9090544869576302ac95e6a08",
+    "trace_id": "a40571dcdc8a4e418e092bb573239dfb",
+    "events": [
+      {
+        "stage": "browser_init",
+        "started_at": "2026-11-30T02:23:58.183+00:00",
+        "offset_ms": 0,
+        "result": "ok",
+        "ended_at": "2026-11-30T02:23:58.698+00:00",
+        "elapsed_ms": 515
+      },
+      {
+        "stage": "search_navigation",
+        "started_at": "2026-11-30T02:23:58.698+00:00",
+        "offset_ms": 515,
+        "result": "ok",
+        "location": {
+          "host": "www.ly.com",
+          "path": "/iflight/book1.html"
+        },
+        "http_status": 200,
+        "response_type": "text/html",
+        "ended_at": "2026-11-30T02:24:03.151+00:00",
+        "elapsed_ms": 4453
+      },
+      {
+        "stage": "list_response",
+        "started_at": "2026-11-30T02:24:07.922+00:00",
+        "offset_ms": 9734,
+        "result": "http_error",
+        "http_status": 406,
+        "location": {
+          "host": "www.ly.com",
+          "path": "/miflightapi/ts/list"
+        },
+        "response_type": "text/html",
+        "reason": "tongcheng_list_http_406",
+        "ended_at": "2026-11-30T02:24:07.922+00:00",
+        "elapsed_ms": 0
+      },
+      {
+        "stage": "list_response",
+        "started_at": "2026-11-30T02:24:12.014+00:00",
+        "offset_ms": 13827,
+        "result": "http_error",
+        "http_status": 406,
+        "location": {
+          "host": "www.ly.com",
+          "path": "/miflightapi/ts/list"
+        },
+        "response_type": "text/html",
+        "reason": "tongcheng_list_http_406",
+        "ended_at": "2026-11-30T02:24:12.014+00:00",
+        "elapsed_ms": 0
+      },
+      {
+        "stage": "list_response",
+        "started_at": "2026-11-30T02:24:03.151+00:00",
+        "offset_ms": 4968,
+        "result": "ok",
+        "location": {
+          "host": "www.ly.com",
+          "path": "other"
+        },
+        "valid_quotes": 0,
+        "list_done": false,
+        "ended_at": "2026-11-30T02:24:18.324+00:00",
+        "elapsed_ms": 15172
+      },
+      {
+        "stage": "list_parse",
+        "started_at": "2026-11-30T02:24:18.324+00:00",
+        "offset_ms": 20140,
+        "result": "error",
+        "location": {
+          "host": "www.ly.com",
+          "path": "other"
+        },
+        "valid_quotes": 0,
+        "list_done": false,
+        "reason": "tongcheng_list_http_406",
+        "ended_at": "2026-11-30T02:24:18.550+00:00",
+        "elapsed_ms": 219
+      },
+      {
+        "stage": "summary",
+        "started_at": "2026-11-30T02:24:18.550+00:00",
+        "offset_ms": 20359,
+        "result": "failed",
+        "valid_quotes": 0,
+        "ended_at": "2026-11-30T02:24:18.550+00:00",
+        "elapsed_ms": 0
+      },
+      {
+        "stage": "termination",
+        "started_at": "2026-11-30T02:24:18.550+00:00",
+        "offset_ms": 20359,
+        "result": "failed",
+        "valid_quotes": 0,
+        "ended_at": "2026-11-30T02:24:18.550+00:00",
+        "elapsed_ms": 0
+      }
+    ],
+    "dropped_events": 0
+  },
+  "diagnostics": {
+    "browser_mode": "project_persistent_profile",
+    "auth_cookie_in_search_context": true,
+    "document_trail": [
+      {
+        "host": "www.ly.com",
+        "path": "/iflight/book1.html",
+        "search_parameter": "matching",
+        "same_search_location": true,
+        "http": 200,
+        "method": "GET",
+        "resource_type": "document",
+        "content_type": "text/html"
+      }
+    ],
+    "final_destination": {
+      "host": "www.ly.com",
+      "path": "other_iflight_page",
+      "search_parameter": "missing",
+      "same_search_location": false
+    },
+    "page_http_status": 200,
+    "list_outcome": "error",
+    "list_response_count": 2,
+    "list_http_statuses": [
+      406
+    ],
+    "list_payload_count": 0,
+    "list_business_codes": [],
+    "offer_rows_seen": 0,
+    "matched_offer_rows": 0,
+    "unrecognized_list_host_count": 0,
+    "search_document_requests": 1,
+    "browser_config": {
+      "channel": "msedge",
+      "version": "149.0.4022.52",
+      "headless": true,
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      },
+      "locale": "zh-CN",
+      "timezone": "Asia/Shanghai",
+      "ua_mode": "native",
+      "init_script": false
+    },
+    "list_network_evidence": [
+      {
+        "host": "www.ly.com",
+        "path": "/miflightapi/ts/list",
+        "http": 406,
+        "method": "POST",
+        "resource_type": "xhr",
+        "content_type": "text/html",
+        "auth_cookie_names_sent": [
+          "cnUser"
+        ],
+        "body_category": "body_not_inspected",
+        "declared_type": "text/html"
+      },
+      {
+        "host": "www.ly.com",
+        "path": "/miflightapi/ts/list",
+        "http": 406,
+        "method": "POST",
+        "resource_type": "xhr",
+        "content_type": "text/html",
+        "auth_cookie_names_sent": [
+          "cnUser"
+        ],
+        "body_category": "body_not_inspected",
+        "declared_type": "text/html"
+      }
+    ],
+    "network_error_categories": [
+      {
+        "category": "ERR_ABORTED",
+        "host": "passport.ly.com",
+        "method": "GET",
+        "resource_type": "document"
+      }
+    ],
+    "script_error_categories": [
+      "other_script_error"
+    ]
+  }
+}

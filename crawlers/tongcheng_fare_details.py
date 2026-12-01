@@ -280,6 +280,10 @@ def _linked_baggage_rules(page, link, direction, wait, diagnostics, check_access
         tables = wait(tables_ready, 3) or []
         diagnostics["detail_baggage_tables"] = diagnostics.get("detail_baggage_tables", 0) + len(tables)
         return _rules_from_tables(tables, direction)
+    except BrowserTimeout:
+        # Inspect the live context before the rules window goes away.
+        wait(lambda: None, 0)
+        raise
     finally:
         detail.close()
 
@@ -347,7 +351,7 @@ def _read_baggage_surface(page, popup, direction, wait, diagnostics, activate, s
     return legs
 
 
-def _open_baggage_rules(page, link, popup, wait, diagnostics, check_access, known_legs, deadline):
+def _open_baggage_rules(page, link, popup, wait, diagnostics, check_access, known_legs, deadline, check):
     if BAGGAGE_PURCHASE.search(link.inner_text(timeout=ACTION_MS)):
         return {}
     direction = _link_direction(link)
@@ -357,6 +361,7 @@ def _open_baggage_rules(page, link, popup, wait, diagnostics, check_access, know
     def try_surface(action, seconds, counter):
         if time.monotonic() >= deadline:
             return {}
+        check()
         diagnostics[counter] = diagnostics.get(counter, 0) + 1
         try:
             return _read_baggage_surface(page, popup, direction, wait, diagnostics, action, seconds)
@@ -376,6 +381,7 @@ def _open_baggage_rules(page, link, popup, wait, diagnostics, check_access, know
     if control.count() == 1:
         legs.update(try_surface(control.click, 3, "detail_baggage_clicks"))
     if not DIRECTIONS.keys() <= known_legs | legs.keys() and time.monotonic() < deadline:
+        check()
         try:
             legs.update(_linked_baggage_rules(page, link, direction, wait, diagnostics, check_access))
         except BrowserTimeout:
@@ -383,7 +389,8 @@ def _open_baggage_rules(page, link, popup, wait, diagnostics, check_access, know
     return legs
 
 
-def _panel_baggage(page, fare, wait, diagnostics, check_access, known_legs=(), deadline=float("inf")):
+def _panel_baggage(page, fare, wait, diagnostics, check_access, known_legs=(), deadline=float("inf"), *,
+                   check=lambda: None):
     popup = page.locator(POPUP).filter(has_text=re.compile(r"行李(?:规定|规则)|托运"))
     controls = _baggage_controls(fare)
     text_controls = fare.get_by_text(BAGGAGE_LINK).and_(page.locator(
@@ -405,7 +412,7 @@ def _panel_baggage(page, fare, wait, diagnostics, check_access, known_legs=(), d
             })""", timeout=ACTION_MS)
             diagnostics.setdefault("detail_baggage_control_shapes", []).append(shape)
             legs.update(_open_baggage_rules(
-                page, link, popup, wait, diagnostics, check_access, known_legs | legs.keys(), deadline))
+                page, link, popup, wait, diagnostics, check_access, known_legs | legs.keys(), deadline, check))
         except BrowserTimeout:
             diagnostics["detail_baggage_timeout"] = True
         if DIRECTIONS.keys() <= known_legs | legs.keys():
@@ -482,7 +489,7 @@ def _inspect_fare_rows(page, fares, original, check, wait, check_access, diagnos
                 diagnostics['detail_stage'] = 'baggage_popup'
                 try:
                     for leg, rule in _panel_baggage(page, fare, wait, diagnostics, check_access,
-                                                    known_legs=legs, deadline=deadline).items():
+                                                    known_legs=legs, deadline=deadline, check=check).items():
                         legs.setdefault(leg, rule)
                 except BrowserTimeout:
                     diagnostics['detail_baggage_timeout'] = True
@@ -601,12 +608,14 @@ INVENTORY_PAIR_LIMIT = 8
 
 
 def read_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
-                        preferred_pair=None, current_quotes=None, pair_limit=INVENTORY_PAIR_LIMIT):
+                        preferred_pair=None, current_quotes=None, pair_limit=INVENTORY_PAIR_LIMIT,
+                        verification_checkpoint=None):
     """Inspect the available fare cards in one round-trip search document."""
     detailed = []
     try:
         return _scan_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
-                                    preferred_pair, current_quotes, pair_limit, detailed)
+                                    preferred_pair, current_quotes, pair_limit, detailed,
+                                    verification_checkpoint)
     except FetchFailure as failure:
         if failure.status in ("blocked", "timeout", "login_required"):
             known = {(q.flight_no, q.return_flight_no, q.price, q.price_basis) for q in failure.prices}
@@ -614,12 +623,18 @@ def read_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
                                   if (q.flight_no, q.return_flight_no, q.price, q.price_basis) not in known)
         raise
     except BrowserTimeout:
+        if verification_checkpoint is not None:
+            try:
+                verification_checkpoint()
+            except FetchFailure as failure:
+                failure.prices = detailed or sorted(fallback, key=lambda q: q.price)[:3]
+                raise
         raise FetchFailure("timeout", "tongcheng_detail_" + diagnostics.get("detail_stage", "unknown"),
                            prices=detailed or sorted(fallback, key=lambda q: q.price)[:3]) from None
 
 
 def _scan_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
-                         preferred_pair, current_quotes, pair_limit, detailed):
+                         preferred_pair, current_quotes, pair_limit, detailed, verification_checkpoint):
     from core import collection_trace as trace
 
     origin, destination, depart, back, source_url = itinerary
@@ -633,16 +648,32 @@ def _scan_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
     transitions = diagnostics['detail_return_transitions'] = []
     limit = diagnostics['detail_pair_limit']
 
-    def check():
+    def check(monitor=True):
+        if monitor and verification_checkpoint is not None:
+            verification_checkpoint()
         trace.page_location(page)
         check_access(page.url, page.inner_text('body', timeout=ACTION_MS))
         if not _same_search(page.url, source_url):
             raise FetchFailure('parse_error', 'tongcheng_detail_search_changed', prices=detailed)
 
     def wait(read, seconds=8):
+        nonlocal deadline
         until = min(deadline, time.monotonic() + seconds)
         while True:
-            check()
+            if verification_checkpoint is not None:
+                recovered = None
+
+                def ready():
+                    nonlocal recovered
+                    check(monitor=False)
+                    recovered = read()
+                    return recovered
+
+                started = time.monotonic()
+                if verification_checkpoint(ready):
+                    deadline += time.monotonic() - started
+                    return recovered
+            check(monitor=False)
             if value := read():
                 return value
             if time.monotonic() >= until:
@@ -842,6 +873,7 @@ def _scan_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
                         diagnostics['detail_return_action_unmatched'] = diagnostics.get(
                             'detail_return_action_unmatched', 0) + 1
                         continue
+                    check()
                     action.click(timeout=ACTION_MS)
                 if not wait(lambda: container.count() == 1):
                     trace.issue("unverified", "fare_panel_unavailable")

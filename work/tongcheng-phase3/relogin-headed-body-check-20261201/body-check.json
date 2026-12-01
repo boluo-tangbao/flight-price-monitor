@@ -1,0 +1,16 @@
+{
+  "list_responses": [
+    {
+      "path": "/miflightapi/ts/list",
+      "http_status": 200,
+      "method": "POST",
+      "content_type": "other_or_missing",
+      "content_length": 339,
+      "body_bytes": 339,
+      "body_category": "verification_path_response",
+      "verification_path": "/antispider_v2/as/capshow",
+      "marker_position": "start",
+      "representation": "plain_utf8"
+    }
+  ]
+}

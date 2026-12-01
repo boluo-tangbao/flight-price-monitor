@@ -1,0 +1,15 @@
+{
+  "list_responses": [
+    {
+      "host": "www.ly.com",
+      "path": "/miflightapi/ts/list",
+      "http": 200,
+      "method": "POST",
+      "media_type": "other",
+      "content_encoding": "none",
+      "declared_bytes": 339,
+      "body_bytes": 339,
+      "body_category": "unclassified_utf8"
+    }
+  ]
+}

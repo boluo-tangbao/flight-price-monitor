@@ -80,6 +80,35 @@ python scripts/verify_tongcheng_round_trip.py --browser-channel msedge
 `queries` 统计实际搜索文档请求。只验收列表票价时加 `--list-only`，结果中的 `query_mode`
 为 `list_only`。请将本机档案保留在本地。
 
+列表接口返回验证地址，或搜索标签页、弹窗、iframe 出现验证时，采集暂停。
+无人值守时返回 `blocked` 并保留已有报价。本地有人值守时可启用人工接管：
+
+```powershell
+Remove-Item Env:PYTHONPATH -ErrorAction SilentlyContinue
+& 'D:\Anaconda_envs\envs\airline_monitoring\python.exe' scripts/verify_tongcheng_round_trip.py --browser-channel msedge --list-only --wait-for-verification --verification-timeout 180
+```
+
+根据终端提示，在本次启动的同程 Edge 窗口、弹窗或页面内嵌区域完成站点提示的操作。
+可见界面未出现时，保留窗口等待站点自行显示。终端无需确认，按 Ctrl+C 或关闭原搜索窗口可取消。
+接管时间从首次暂停开始计算，默认 90 秒，可设为 1–900 秒。验证界面退出后，脚本检查原始搜索地址和行程参数。
+列表还需要来自原搜索页面的新有效响应。详情还需要原搜索文档保留且中断步骤所读的数据重新出现。
+行程参数丢失、详情上下文无法恢复、超时或取消时，返回 `blocked` 和此前有效报价。
+同一专用档案保留本地状态；成功收尾时按既有认证检查更新本地同程范围的快照，保留登录时间。
+
+`verification_observations` 记录脱敏的主机、路径、阶段、界面类型和类别。
+最近一次记录到 `capshow` 的运行发生在 2026-12-01 11:50，主搜索文档先返回 200，列表 POST 随后返回 200，
+其响应正文是相对路径 `/antispider_v2/as/capshow`，解析到 `www.ly.com`，当时零报价。
+这次原搜索页一直保持原参数，旧探针未监控弹窗和 iframe，无法从该记录确认交互类型。
+此前的 406 出现在其他运行，单独出现时沿用 HTTP 406 分类。
+相关脱敏记录见 [11:50 运行](../work/tongcheng-phase3/verification-live-20261201-115013/A.json)。
+13:57 使用项目原有专用 Edge 档案只读查询一次，主文档返回 200，7 条列表响应均为 200，
+收集到 23 个符合行程的组合，未观察到验证。两次运行的浏览器初始化和档案使用方式不同，无法据此判断放行原因。
+
+当前 GitHub Actions 使用托管 `ubuntu-latest` 与无头 Chromium，遇验证立即返回并保留已有结果。
+本地使用同一持久档案可直接人工操作，无需额外部署。自托管方案需要配置能接管的桌面、
+持久磁盘和运行账号，再以可见、本地模式使用同一个同程档案。Actions 的最小站点状态仅可作为一次运行的输入，
+站点是否在不同浏览器和环境接受该状态需单独验证。
+
 
 ## 原版流程接入
 
@@ -88,9 +117,9 @@ python scripts/verify_tongcheng_round_trip.py --browser-channel msedge
 导航验证码处理器、国际往返查询分支。登录和查询使用同一个 `tongcheng-pc` 档案与
 同一套初始化，登录完成时仅在检测到认证状态后写入本机会话快照；这不证明服务端接受登录。
 
-桌面依赖：`python -m pip install -r requirements-tongcheng-pc.txt`。
-简单滑块依赖 numpy/Pillow；文字识别可回退 Windows OCR，ddddocr 是可选增强，
-未安装点选检测后端时按原版停止。强验证不会承诺自动通过。
+桌面依赖见 `requirements-tongcheng-pc.txt`。固定上游的验证码模块基于页面和受支持的控件分类，
+经 `goto` 后的导航钩子调用；列表接口返回的验证地址没有接入这个钩子。
+同程桌面往返使用人工接管或停止分支。
 
 上游的全局调度、通知、策略账本与现场截图不接入本试点。保留安全响应计数，额外记录
 白名单业务状态码，绝不输出原始响应、Cookie、账号资料。只对同程生效。

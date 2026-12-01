@@ -240,6 +240,14 @@ def _ctx_with(ctx, **kw):
     return replace(base, **kw)
 
 
+def dispatch_browser_challenge(page, ctx, *, handler):
+    """Dispatch a recognized browser challenge to the explicitly chosen handler."""
+    try:
+        return handler.on_navigation(page, ctx) or ChallengeOutcome()
+    except Exception:
+        return ChallengeOutcome(detail="handler_error")
+
+
 def after_navigation(page, ctx=None) -> bool:
     """导航完成后交给处理器处置挑战页。返回 True = 已被处置。
 
@@ -257,12 +265,9 @@ def after_navigation(page, ctx=None) -> bool:
     signal = classify_text(body, url)
     if signal is None:
         return False
-    try:
-        out = handler.on_navigation(page, _ctx_with(
-            ctx, body=body, url=url, page=page, signal=signal))
-    except Exception:
-        return False
-    return bool(out is not None and out.handled)
+    out = dispatch_browser_challenge(page, _ctx_with(
+        ctx, body=body, url=url, page=page, signal=signal), handler=handler)
+    return bool(out.handled)
 
 
 def handle_device(dev, xml, ctx=None):
