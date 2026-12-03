@@ -96,8 +96,21 @@ CTRIP_UI = r"""opts => {
                                     '<button onclick="throw Error(\'booking\')">预订</button>';
                                 panel.append(row);
                                 const link = row.querySelector('button');
+                                if (opts.hiddenRuleCopy === fare) {
+                                    const copy = link.cloneNode(true);
+                                    copy.hidden = true;
+                                    row.append(copy);
+                                }
                                 link.onmouseenter = () => {
                                     window.opened.push(fare);
+                                    if (opts.extraPopup === fare &&
+                                        (opts.persistentExtra || window.opened.filter(x => x === fare).length === 1)) {
+                                        const extra = document.createElement('div');
+                                        extra.setAttribute('role', 'tooltip');
+                                        extra.innerText = '行李规定\n上海—大阪\n托运：99公斤\n大阪—上海\n托运：99公斤';
+                                        document.body.append(extra);
+                                        link.addEventListener('mouseleave', () => extra.remove(), {once:true});
+                                    }
                                     if (fare === opts.replaceRuleOnHover) {
                                         if (opts.latePromotion) {
                                             for (const fareRow of panel.querySelectorAll('.seat-row')) {
@@ -287,6 +300,27 @@ class BrowserPopupTests(unittest.TestCase):
             result = self.ctrip(noPopup=2542)
         self.assertEqual(result.evidence, "current_popup_missing")
         self.assertEqual([baggage_total(q) for q in self.specific(result)], [None, 2580, 2700])
+
+    def test_ctrip_rechecks_same_return_and_visible_fare_control(self):
+        pairs = [["FM822", [2733, 2925]], ["MU8650", [2733, 2925]], ["MU516", [3019, 3211]]]
+        for persistent in (False, True):
+            with self.subTest(persistent=persistent), patch("crawlers.fare_popups.OPEN_SECONDS", 0.7):
+                result = self.ctrip(pairs=pairs, extraPopup=3019,
+                                    hiddenRuleCopy=3211, persistentExtra=persistent)
+            fares = self.specific(result)
+            self.assertEqual([(q.return_flight_no, q.price) for q in fares],
+                             [(flight, price) for flight, prices in pairs for price in prices])
+            self.assertEqual([baggage_total(q) for q in fares],
+                             [2733, 2925, 2733, 2925, None if persistent else 3019, 3211])
+            self.assertEqual(result.status, "parse_error" if persistent else "ok")
+            self.assertEqual(result.coverage["state"], "complete")
+            self.assertEqual(result.coverage["actual"]["pairs_scanned"], 3)
+            self.assertEqual(result.coverage["actual"]["fares_scanned"], 6)
+            self.assertEqual(self.page.evaluate("window.opened"), [2733, 2925, 2733, 2925, 3019, 3019, 3211])
+            event = next(e for e in result.diagnostics["events"] if e.get("price_cny") == 3019)
+            self.assertEqual(event["popup_retries"], 1)
+            if not persistent:
+                self.assertEqual(fares[4].baggage_offer["outbound"]["weight_kg"], 20)
 
     def test_ambiguous_rule_element_keeps_ticket_and_continues_on_both_platforms(self):
         for collect_fares, target, reader, totals in (

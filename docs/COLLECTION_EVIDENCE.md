@@ -20,6 +20,8 @@ Actions 的 **Summary** 显示采集进程是否正常结束，以及每个平�
 
 ## 云端排查
 
+单平台验收时，在 **Flight Price Monitor → Run workflow** 勾选 `preview_comparison`，然后将 `preview_platform` 设为 `ctrip`、`fliggy` 或 `tongcheng`。每次只查询选定平台，使用独立数据库，关闭微信推送，产出该平台的状态、逐阶段证据和比价结果。`preview_tongcheng_context` 仅适用于同程单测。
+
 1. 打开本次正常运行的 Actions Summary 查看三个平台的状态。仅启用单平台路径时，Summary 显示该次实际配置的查询。
 2. 下载本次运行的 `collection-status` artifact。打开 `collection-status.json`，从 `collection_runs` 查看原始 `evidence`、报价数、覆盖范围和 `trace_id`。开启联合比较时，`comparison.json` 同时给出各平台汇总和报价榜单。
 3. 用 `trace_id` 在 `collection-evidence.json` 中找到平台查询，按阶段的开始、结束时间检查结果和原因。单次 HTTP 或结构化计数观测可能记录为 0 毫秒。

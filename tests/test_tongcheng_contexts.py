@@ -88,23 +88,28 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(input_spec["default"], "persistent")
         steps = workflow["jobs"]["monitor"]["steps"]
         run = next(step for step in steps if step.get("id") == "collect")
-        self.assertIn("inputs.preview_comparison == true && inputs.preview_platform == 'tongcheng'",
-                      run["env"]["TONGCHENG_ONLY"])
+        self.assertEqual(set(workflow["on"]["workflow_dispatch"]["inputs"]["preview_platform"]["options"]),
+                         {"all", "ctrip", "fliggy", "tongcheng"})
+        self.assertIn("inputs.preview_comparison == true && inputs.preview_platform || 'all'",
+                      workflow["jobs"]["monitor"]["env"]["PREVIEW_PLATFORM"])
         preview, formal = run["run"].split('elif [ "$COMPARISON" = "true" ]; then')
         self.assertIn('--preview-db "$preview_db"', preview)
+        self.assertIn('--cloud-platform "$PREVIEW_PLATFORM"', preview)
+        self.assertIn('if [ "$PREVIEW_PLATFORM" = "tongcheng" ]; then', preview)
         self.assertNotIn("TONGCHENG_PERSISTENT_PROFILE", formal)
         self.assertTrue(all("inputs.preview_comparison != true" in step["if"] for step in steps
                             if step.get("uses", "").startswith("actions/cache/")))
-        argv = ["main.py", "-c", "config.monitor.yaml", "--once", "--compare", "--cloud",
-                "--cloud-platform", "tongcheng"]
         cfg = {"output": {"db_path": "data/prices.db"}}
-        with patch("sys.argv", argv), patch("main.load_config", return_value=cfg), \
-                patch("main.setup_logger"), patch("main.PriceStorage") as storage, \
-                patch("main.build_notifier") as notifier, patch("main.make_job") as make_job:
-            main()
-        self.assertEqual(Path(storage.call_args.args[0]), Path("data/tongcheng-preview/prices.db"))
-        self.assertEqual(make_job.call_args.kwargs["cloud_platform"], "tongcheng")
-        notifier.assert_not_called()
+        for platform in ("ctrip", "fliggy", "tongcheng"):
+            argv = ["main.py", "-c", "config.monitor.yaml", "--once", "--compare", "--cloud",
+                    "--cloud-platform", platform]
+            with self.subTest(platform=platform), patch("sys.argv", argv), patch("main.load_config", return_value=cfg), \
+                    patch("main.setup_logger"), patch("main.PriceStorage") as storage, \
+                    patch("main.build_notifier") as notifier, patch("main.make_job") as make_job:
+                main()
+                self.assertEqual(Path(storage.call_args.args[0]), Path(f"data/{platform}-preview/prices.db"))
+                self.assertEqual(make_job.call_args.kwargs["cloud_platform"], platform)
+                notifier.assert_not_called()
 
 
 @unittest.skipUnless(os.environ.get("RUN_TONGCHENG_CONTEXT_BROWSER") == "1", "isolated Chromium fixture")

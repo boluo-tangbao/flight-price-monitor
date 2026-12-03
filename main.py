@@ -175,8 +175,8 @@ def main():
     ap.add_argument("--once", action="store_true", help="只运行一次后退出")
     ap.add_argument("--compare", action="store_true", help="按 comparison 配置做多平台联合监控")
     ap.add_argument("--cloud", action="store_true", help="从 Actions Secrets 加载三平台会话并导出联合结果")
-    ap.add_argument("--cloud-platform", choices=["tongcheng"], help="只诊断该云端平台，不发微信")
-    ap.add_argument("--preview-db", type=Path, help="Isolated database for a Tongcheng-only cloud preview")
+    ap.add_argument("--cloud-platform", choices=["ctrip", "fliggy", "tongcheng"], help="只诊断该云端平台，不发微信")
+    ap.add_argument("--preview-db", type=Path, help="Isolated database for a single-platform cloud preview")
     ap.add_argument("--browser-channel", choices=["chromium", "chrome", "msedge"],
                     help="携程电脑版使用的浏览器；登录和采集使用相同选项")
     ap.add_argument("--login", metavar="PLATFORM",
@@ -187,7 +187,7 @@ def main():
     if args.cloud_platform and not args.cloud:
         ap.error("--cloud-platform requires --cloud")
     if args.preview_db and not args.cloud_platform:
-        ap.error("--preview-db requires --cloud-platform tongcheng")
+        ap.error("--preview-db requires --cloud-platform")
 
     cfg_path = Path(args.config)
     if not cfg_path.exists():
@@ -227,7 +227,7 @@ def main():
 
     db_path = out.get("db_path", "data/prices.db")
     if args.cloud_platform:
-        preview_db = args.preview_db or Path(db_path).with_name("tongcheng-preview") / "prices.db"
+        preview_db = args.preview_db or Path(db_path).with_name(f"{args.cloud_platform}-preview") / "prices.db"
         if preview_db.resolve() == Path(db_path).resolve():
             ap.error("--preview-db must differ from the monitoring database")
         db_path = str(preview_db)

@@ -27,6 +27,7 @@ NUMBER_FIELDS = {
     "http_status", "responses", "payloads", "matched_rows", "body_lines",
     "outbound_buttons", "tax_labels", "fare_limit", "planned_candidates",
     "popup_close_ms", "popup_open_ms", "rule_wait_ms", "tab_wait_ms",
+    "matching_fare_rows", "visible_rule_controls", "popup_surfaces", "popup_retries",
     "content_length", "retry_after",
 }
 RULE_FIELDS = {"outbound_rule", "inbound_rule"}

@@ -80,7 +80,8 @@ def _priced_rows(rows):
 
 def _fare_identity(text):
     # This promotion loads after the fare rows and can replace their DOM nodes.
-    return re.sub(r"赠外币兑换券[ \t]*$", "", text, flags=re.M).strip()
+    text = re.sub(r"赠外币兑换券[ \t]*$", "", text, flags=re.M)
+    return tuple(line.strip() for line in text.splitlines() if line.strip())
 
 
 def _rule_control(rows, fare_text):
@@ -88,13 +89,17 @@ def _rule_control(rows, fare_text):
     # rows are ambiguous and their prices can still be retained.
     identity = _fare_identity(fare_text)
     matches = [index for index, text in enumerate(rows.all_inner_texts()) if _fare_identity(text) == identity]
+    trace.note(matching_fare_rows=len(matches))
     if len(matches) != 1:
         return None
     fare = rows.nth(matches[0])
-    link = fare.get_by_text("行李规定", exact=True)
+    visible = rows.page.locator(":visible")
+    link = fare.get_by_text("行李规定", exact=True).and_(visible)
     if not link.count() and (inline := INLINE_CHECKED.search(fare_text)):
-        link = fare.get_by_text(inline[0], exact=True)
-    return link if link.count() == 1 else None
+        link = fare.get_by_text(inline[0], exact=True).and_(visible)
+    count = link.count()
+    trace.note(visible_rule_controls=count)
+    return link if count == 1 else None
 
 
 def _quote(original, inbound, price, fare_text, legs):
@@ -242,10 +247,16 @@ def read_details(page, fallback, check_access, diagnostics):
                 try:
                     with wait.within(FARE_RULE_SECONDS):
                         access(wait.timeout())
-                        reason = popup.open(current_rule_control, click_if_missing=True,
-                                            matches_fare=lambda node: _fare_identity(node.evaluate(
-                                                "link => link.closest('.seat-row')?.innerText") or "")
-                                            == _fare_identity(fare_text))
+                        def open_current():
+                            return popup.open(current_rule_control, click_if_missing=True,
+                                              matches_fare=lambda node: _fare_identity(node.evaluate(
+                                                  "link => link.closest('.seat-row')?.innerText") or "")
+                                              == _fare_identity(fare_text))
+
+                        reason = open_current()
+                        if reason == "popup_ownership_unconfirmed" and wait.remaining_ms() > 1000:
+                            trace.note(popup_retries=1)
+                            reason = open_current()
                         if reason is None:
                             reason = read_rules(popup, original.from_city, original.to_city, legs)
                         if reason:

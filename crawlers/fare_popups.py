@@ -249,7 +249,10 @@ class FarePopup:
         trace.note(popup_close_ms=int((monotonic() - started) * 1000))
         started = monotonic()
         try:
-            trigger = self._fare_trigger(control, matches_fare)
+            if self.kind == "ctrip" and callable(control):
+                trigger = self.wait.until(lambda: self._fare_trigger(control, matches_fare), 1.2)
+            else:
+                trigger = self._fare_trigger(control, matches_fare)
             if trigger is None:
                 return "rule_control_not_matched"
             trigger.evaluate(_ARM_CONTROL)
@@ -271,6 +274,8 @@ class FarePopup:
                     return None
             seen = self.snapshot()
             roots = seen["surfaces"]
+            if self.kind == "ctrip":
+                trace.note(popup_surfaces=len(roots))
             if not roots:
                 return "current_popup_missing"
             if len(roots) == 1 and seen["trigger_active"] and not roots[0]["ready"]:
