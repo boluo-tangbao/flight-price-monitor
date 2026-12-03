@@ -15,6 +15,8 @@ CITY_ALIASES = {
     "BJS": {"北京", "首都", "大兴", "PEK", "PKX"},
 }
 LEGS = {"去程": "outbound", "返程": "inbound", "回程": "inbound"}
+ROUTE_SEPARATOR = re.compile(r"<[-—–]+|[←↔⇄⇌]|[-—–]+>?|→|至")
+ROUTE_LABEL = re.compile(r"^(去程|返程|回程)(?=$|[\s:(])")
 PASSENGER = re.compile(r"^(成人|儿童|婴儿)(?=$|[\s:：托手随])")
 CHECKED = re.compile(r"^托运(?:行李)?(?:额|额度)?(?:\s*[:：]\s*(.*)|\s*)$")
 NO_FREE = re.compile(r"^(?:无免费|不含免费)(?:托运(?:行李(?:额度|额)?)?|行李额)[。.]?$")
@@ -25,23 +27,42 @@ ALLOWANCE = re.compile(
     rf"|{WEIGHT_PREFIX}{WEIGHT})[。.]?$", re.I)
 
 
-def direction(heading, origin, destination):
+def _matches_city(place, city):
+    place = re.sub(r"[\s()]", "", place).upper()
+    aliases = CITY_ALIASES.get(city, set()) | {city}
+    names = "|".join(re.escape(name) for name in aliases)
+    return re.fullmatch(rf"(?:(?:{names})(?:国际机场|机场)?)+(?:T\d+)?", place) is not None
+
+
+def _route_heading(heading, origin, destination):
+    """Return whether a section starts here, and its direction when verified."""
     text = unicodedata.normalize("NFKC", heading).strip()
     text = text.removeprefix("行李规定").strip(" :【】[]")
-    label = re.match(r"^(去程|返程|回程)(?=$|[\s:(])", text)
+    label = ROUTE_LABEL.match(text)
     if label:
-        text = text[label.end():].strip(" :()")
+        text = text[label.end():].strip(" :")
+        if text.startswith("(") and text.endswith(")"):
+            text = text[1:-1].strip()
         if not text:
-            return LEGS[label[1]]
-    places = re.split(r"\s*[—–→至-]\s*", text)
-    if len(places) != 2:
-        return None
-    start, end = (re.sub(r"\s+", "", place).upper() for place in places)
-    outward = CITY_ALIASES.get(origin, set()) | {origin}
-    inward = CITY_ALIASES.get(destination, set()) | {destination}
-    leg = ("outbound" if start in outward and end in inward else
-           "inbound" if start in inward and end in outward else None)
-    return leg if not label or leg == LEGS[label[1]] else None
+            return True, LEGS[label[1]]
+    places = ROUTE_SEPARATOR.split(text)
+    if (len(places) < 2 or not all(any(ch.isalpha() for ch in place) for place in places)
+            or re.search(r"托运|手提|随身|公斤|千克|\d\s*(?:件|KG)", text, re.I)):
+        return bool(label), None
+    if len(places) != 2 or re.search(r"[<←↔⇄⇌]", text):
+        return True, None
+    start, end = places
+    if _matches_city(start, origin) and _matches_city(end, destination):
+        leg = "outbound"
+    elif _matches_city(start, destination) and _matches_city(end, origin):
+        leg = "inbound"
+    else:
+        leg = None
+    return True, leg if not label or leg == LEGS[label[1]] else None
+
+
+def direction(heading, origin, destination):
+    return _route_heading(heading, origin, destination)[1]
 
 
 def checked_rule(text):
@@ -108,9 +129,9 @@ def text_rules(text, origin, destination):
         line = line.strip()
         if not line:
             continue
-        heading = direction(line, origin, destination)
+        is_heading, heading = _route_heading(line, origin, destination)
         # End the verified direction on an unmapped route heading as well.
-        if heading or re.fullmatch(r"(?:行李规定\s*)?[\w]+\s*[—–→至－-]\s*[\w]+", line):
+        if is_heading:
             if leg and (values := _checked_lines(section)):
                 rows.setdefault(leg, []).extend(values)
             leg, section = heading, []

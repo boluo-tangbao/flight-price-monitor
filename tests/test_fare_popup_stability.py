@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from playwright.sync_api import Error as BrowserError, sync_playwright
+from playwright.sync_api import Error as BrowserError, Locator, sync_playwright
 
 from core.baggage import baggage_total
 from core.collection import collect, result_summary
@@ -22,6 +22,25 @@ TRIP = ("SHA", "OSA", "2027-02-15", "2027-02-22")
 
 
 class LocalRuleParserTests(unittest.TestCase):
+    def test_city_order_with_repeated_dashes_and_airport_names(self):
+        for outbound, inbound in [
+                ("上海 —— 大阪", "大阪 —— 上海"),
+                ("去程：上海浦东国际机场（PVG） -> 大阪关西机场", "大阪（关西）－－上海虹桥")]:
+            with self.subTest(outbound=outbound):
+                rules, reason = text_rules(f"{inbound}\n2027-02-22\n成人 托运：20公斤\n"
+                                          f"{outbound}\n成人 托运：23公斤", "SHA", "OSA")
+                self.assertIsNone(reason)
+                self.assertEqual({k: v["weight_kg"] for k, v in rules.items()},
+                                 {"inbound": 20, "outbound": 23})
+
+    def test_unresolved_route_stops_previous_section(self):
+        for heading in ("去程：大阪 —— 上海", "大阪 —— 东京", "大阪—东京—上海", "大阪 ↔ 上海"):
+            with self.subTest(heading=heading):
+                rules, reason = text_rules(f"上海 —— 大阪\n托运：20公斤\n{heading}\n托运：99公斤",
+                                          "SHA", "OSA")
+                self.assertEqual(reason, "rule_direction_missing")
+                self.assertEqual({k: v["weight_kg"] for k, v in rules.items()}, {"outbound": 20})
+
     def test_direction_conflict_and_unrecognised_format(self):
         rules, reason = text_rules("""行李规定
             返程（大阪 → 上海）
@@ -120,6 +139,14 @@ CTRIP_UI = r"""opts => {
                                         }
                                         const replacement = link.cloneNode();
                                         replacement.textContent = link.textContent;
+                                        if (opts.keepRuleSurface) {
+                                            tooltip.innerText = '行李规定\n上海 —— 大阪\n托运：20公斤\n大阪 —— 上海\n托运：23公斤';
+                                            tooltip.hidden = false;
+                                            replacement.onmouseenter = () => tooltip.hidden = false;
+                                            document.addEventListener('mousemove', event => {
+                                                if (!event.clientX && !event.clientY) tooltip.hidden = true;
+                                            });
+                                        }
                                         replacement.onclick = () => {
                                             tooltip.hidden = false;
                                             tooltip.innerText = '行李规定\n上海—大阪\n托运：20公斤\n大阪—上海\n托运：23公斤';
@@ -137,7 +164,7 @@ CTRIP_UI = r"""opts => {
                                     tooltip.hidden = false;
                                     if (opts.mode === 'tabs') {
                                         tooltip.innerHTML = '<table><tr><th><div class="tooltip-tab"><a class="current">' +
-                                            '上海—大阪</a> <a>大阪—上海</a></div></th></tr>' +
+                                            '上海 —— 大阪</a> <a>大阪 —— 上海</a></div></th></tr>' +
                                             '<tr><td><table><tr><td class="caption">成人</td>' +
                                             '<td class="luggage-type">托运：20公斤</td></tr></table></td></tr></table>';
                                         const [first, second] = tooltip.querySelectorAll('a');
@@ -154,7 +181,7 @@ CTRIP_UI = r"""opts => {
                                             '<tr><td class="caption">儿童</td><td class="luggage-type">托运：99公斤</td></tr></table>';
                                         if (opts.mode === 'table_shared') {
                                             tooltip.innerHTML = '<table><tr><th>行李规定</th>' +
-                                                '<td class="sub-tit">大阪—上海<br>上海—大阪</td><td class="sub-table">' +
+                                                '<td class="sub-tit">大阪 —— 上海<br>上海 —— 大阪</td><td class="sub-table">' +
                                                 rows(20) + '</td></tr></table>';
                                             return;
                                         }
@@ -343,6 +370,40 @@ class BrowserPopupTests(unittest.TestCase):
             result = self.ctrip(replaceRuleOnHover=2542, latePromotion=True)
         self.assertEqual((result.status, result.evidence), ("ok", ""))
         self.assertEqual([baggage_total(q) for q in self.specific(result)], [2542, 2580, 2700])
+
+    def test_ctrip_reopens_same_fare_when_control_detaches_after_opening(self):
+        with patch("crawlers.fare_popups.OPEN_SECONDS", 0.45):
+            result = self.ctrip(replaceRuleOnHover=2542, keepRuleSurface=True, pairs=[["FM822", [2542]]])
+        self.assertEqual(result.status, "ok", result.evidence)
+        self.assertEqual([baggage_total(q) for q in self.specific(result)], [2542])
+        self.assertTrue(any(e.get("popup_retries") == 1 for e in result.diagnostics["events"]))
+
+    def test_ctrip_fare_row_refresh_during_handle_resolution(self):
+        pairs = [["FM822", [2733, 2925]], ["MU8650", [2733, 2925]], ["MU226", [3019, 3211]]]
+        resolve_handle = Locator.element_handle
+
+        def refresh_panel(locator, **kwargs):
+            handle = resolve_handle(locator, **kwargs)
+            handle.evaluate("""control => {
+                const panel = control.closest('.flight-seats');
+                if (!panel || panel.dataset.revised) return;
+                panel.dataset.revised = '1';
+                const flight = panel.parentNode.querySelector('.flight-box').innerText.split(' ')[0];
+                const row = panel.querySelectorAll('.seat-row')[flight === 'FM822' ? 0 : 1];
+                row.insertAdjacentHTML('beforeend', '<div>剩余座位有限</div>');
+            }""")
+            return handle
+
+        with patch.object(Locator, "element_handle", refresh_panel):
+            result = self.ctrip(pairs=pairs)
+        self.assertEqual(result.status, "ok", result.evidence)
+        fares = self.specific(result)
+        self.assertEqual([(q.return_flight_no, baggage_total(q)) for q in fares],
+                         [(flight, price) for flight, prices in pairs for price in prices])
+        events = [e for e in result.diagnostics["events"] if e["stage"] == "read_checked_baggage"]
+        self.assertEqual([(e["return_flight_no"], e["price_cny"]) for e in events
+                          if e["fare_control_match"] == "refreshed"],
+                         [("FM822", 2733), ("MU8650", 2925), ("MU226", 3211)])
 
     def test_ctrip_unreadable_or_conflicting_direction_stays_pending(self):
         for content, reason in (("额度以旅客票面为准 20公斤", "rule_format_unsupported"),

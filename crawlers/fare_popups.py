@@ -161,6 +161,7 @@ _SURFACES = r"""(body, {kind, beginFare, maximum}) => {
     };
     return {
         sameDocument,
+        trigger_replaced: Boolean(state.activation?.fired && !trigger?.isConnected),
         trigger_active: Boolean(trigger?.isConnected && state.activation?.node === trigger &&
                                 state.activation.fired),
         surfaces: top.filter(visible).map(node => {
@@ -213,6 +214,7 @@ class FarePopup:
         self.fare_sequence = 0
         self.owner = None
         self.owner_location = None
+        self._replaced_surface = None
 
     def snapshot(self, *, begin_fare=None):
         return self.page.locator("body").evaluate(
@@ -228,7 +230,9 @@ class FarePopup:
             return control
         return None
 
-    def open(self, control, *, click_if_missing=False, matches_fare=None):
+    def open(self, control, *, click_if_missing=False, matches_fare=None, retry_same_fare=False):
+        retry_surface = self._replaced_surface if retry_same_fare else None
+        self._replaced_surface = None
         self.owner = None
         self.owner_location = None
         self.fare_sequence += 1
@@ -240,7 +244,11 @@ class FarePopup:
             self.previous.clear()
         self.observed.clear()
         for root in seen["surfaces"]:
-            self.previous.update(root["rule_stamps"])
+            # This exact surface appeared after activating the same validated
+            # fare. The retry still has to close it and reopen it from scratch.
+            if not (seen["sameDocument"] and retry_surface ==
+                    (control, root["key"], root["revision"])):
+                self.previous.update(root["rule_stamps"])
         started = monotonic()
         self.page.mouse.move(0, 0)
         if not self.wait.until(lambda: not self.snapshot()["surfaces"], CLOSE_SECONDS):
@@ -250,7 +258,20 @@ class FarePopup:
         started = monotonic()
         try:
             if self.kind == "ctrip" and callable(control):
-                trigger = self.wait.until(lambda: self._fare_trigger(control, matches_fare), 1.2)
+                # The return panel can replace the first fare control while its
+                # portal is opening. Hover only after the same validated DOM
+                # node survives two successive polls.
+                previous = None
+
+                def stable_trigger():
+                    nonlocal previous
+                    candidate = self._fare_trigger(control, matches_fare)
+                    if candidate and previous and candidate.evaluate("(node, last) => node === last", previous):
+                        return candidate
+                    previous = candidate
+                    return None
+
+                trigger = self.wait.until(stable_trigger, 1.8)
             else:
                 trigger = self._fare_trigger(control, matches_fare)
             if trigger is None:
@@ -280,6 +301,9 @@ class FarePopup:
                 return "current_popup_missing"
             if len(roots) == 1 and seen["trigger_active"] and not roots[0]["ready"]:
                 return "rule_format_unsupported"
+            if (self.kind == "ctrip" and len(roots) == 1 and seen["trigger_replaced"]
+                    and not self.previous.intersection(roots[0]["rule_stamps"])):
+                self._replaced_surface = (control, roots[0]["key"], roots[0]["revision"])
             return "popup_ownership_unconfirmed"
         except BrowserError as error:
             if issue := fare_control_issue(error):

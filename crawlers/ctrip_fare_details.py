@@ -70,11 +70,16 @@ def _fare_rows(page, inbound):
     return rows if rows.count() else None
 
 
+def _row_price(text):
+    amounts = MONEY.findall(text)
+    return float(amounts[0].replace(",", "")) if len(amounts) == 1 else None
+
+
 def _priced_rows(rows):
     priced = []
     for text in rows.all_inner_texts():
-        if len(prices := MONEY.findall(text)) == 1:
-            priced.append((float(prices[0].replace(",", "")), text))
+        if (price := _row_price(text)) is not None:
+            priced.append((price, text))
     return sorted(priced, key=lambda row: row[0])
 
 
@@ -84,22 +89,52 @@ def _fare_identity(text):
     return tuple(line.strip() for line in text.splitlines() if line.strip())
 
 
-def _rule_control(rows, fare_text):
-    # Match the currently rendered fare text before creating a handle. Identical
-    # rows are ambiguous and their prices can still be retained.
+def _matching_rows(texts, fare_text, price, allow_refresh):
     identity = _fare_identity(fare_text)
-    matches = [index for index, text in enumerate(rows.all_inner_texts()) if _fare_identity(text) == identity]
+    matches = [i for i, text in enumerate(texts) if _fare_identity(text) == identity]
+    if not matches and allow_refresh:
+        same_price = [i for i, text in enumerate(texts) if _row_price(text) == price]
+        if len(same_price) == 1 and texts[same_price[0]].strip().startswith("经济舱"):
+            # Permit additional display lines only. Existing fare terms must
+            # still occur in order even when there is just one row at this price.
+            remaining = iter(_fare_identity(texts[same_price[0]]))
+            if all(line in remaining for line in identity):
+                return same_price
+    return matches
+
+
+def _rule_control(rows, fare_text, price, allow_refresh, wait):
+    texts = rows.all_inner_texts()
+    matches = _matching_rows(texts, fare_text, price, allow_refresh)
     trace.note(matching_fare_rows=len(matches))
     if len(matches) != 1:
+        trace.note(fare_control_match="row_missing" if not matches else "rows_ambiguous")
         return None
     fare = rows.nth(matches[0])
     visible = rows.page.locator(":visible")
     link = fare.get_by_text("行李规定", exact=True).and_(visible)
-    if not link.count() and (inline := INLINE_CHECKED.search(fare_text)):
+    if not link.count() and (inline := INLINE_CHECKED.search(texts[matches[0]])):
         link = fare.get_by_text(inline[0], exact=True).and_(visible)
     count = link.count()
     trace.note(visible_rule_controls=count)
-    return link if count == 1 else None
+    if count != 1:
+        trace.note(fare_control_match="control_missing" if not count else "controls_ambiguous")
+        return None
+    control = link.element_handle(timeout=wait.timeout())
+    # Locators can re-resolve after a re-render. Check the actual handle against
+    # all current rows of this return panel in a single DOM observation.
+    snapshot = rows.evaluate_all("""(rows, control) => ({
+        owner: rows.indexOf(control.closest('.seat-row')),
+        texts: rows.map(row => row.innerText)
+    })""", control)
+    owner = snapshot["owner"]
+    current = snapshot["texts"]
+    if owner < 0 or _matching_rows(current, fare_text, price, allow_refresh) != [owner]:
+        trace.note(fare_control_match="owner_changed")
+        return None
+    trace.note(fare_control_match="exact" if _fare_identity(current[owner]) == _fare_identity(fare_text)
+               else "refreshed")
+    return control, current[owner]
 
 
 def _quote(original, inbound, price, fare_text, legs):
@@ -239,24 +274,29 @@ def read_details(page, fallback, check_access, diagnostics):
                 stage = "baggage_rules"
                 trace.step("read_checked_baggage", price_cny=price, **pair)
                 legs = {}
+                observed_text = fare_text
+                allow_refresh = (fare_text.strip().startswith("经济舱") and
+                                 sum(p == price for p, _ in priced) == 1)
 
                 def current_rule_control():
+                    nonlocal observed_text
                     rows = _fare_rows(page, inbound)
-                    return _rule_control(rows, fare_text) if rows is not None else None
+                    if rows is not None:
+                        match = _rule_control(rows, fare_text, price, allow_refresh, wait)
+                        if match is not None:
+                            control, observed_text = match
+                            return control
+                    else:
+                        trace.note(fare_control_match="return_panel_missing")
+                    return None
 
                 try:
                     with wait.within(FARE_RULE_SECONDS):
                         access(wait.timeout())
-                        def open_current():
-                            return popup.open(current_rule_control, click_if_missing=True,
-                                              matches_fare=lambda node: _fare_identity(node.evaluate(
-                                                  "link => link.closest('.seat-row')?.innerText") or "")
-                                              == _fare_identity(fare_text))
-
-                        reason = open_current()
+                        reason = popup.open(current_rule_control, click_if_missing=True)
                         if reason == "popup_ownership_unconfirmed" and wait.remaining_ms() > 1000:
                             trace.note(popup_retries=1)
-                            reason = open_current()
+                            reason = popup.open(current_rule_control, click_if_missing=True, retry_same_fare=True)
                         if reason is None:
                             reason = read_rules(popup, original.from_city, original.to_city, legs)
                         if reason:
@@ -272,7 +312,7 @@ def read_details(page, fallback, check_access, diagnostics):
                 finally:
                     trace.baggage_observation(legs)
                     trace.count("fares_scanned")
-                    confirmed.append(_quote(original, inbound, price, fare_text, legs))
+                    confirmed.append(_quote(original, inbound, price, observed_text, legs))
         if wait.remaining_ms():
             trace.complete()
         else:

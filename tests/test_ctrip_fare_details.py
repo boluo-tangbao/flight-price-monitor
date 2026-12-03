@@ -8,7 +8,7 @@ from core.baggage import baggage_total, checked_baggage_labels
 from core.collection import FetchResult
 from core.models import RoundTripQuote, Route
 from crawlers.ctrip_baggage import _table_rules, included_baggage
-from crawlers.ctrip_fare_details import read_details
+from crawlers.ctrip_fare_details import _matching_rows, read_details
 from crawlers.ctrip_roundtrip import check_access
 
 
@@ -25,6 +25,16 @@ def quote(price, inbound="", rules=""):
 
 
 class FareTests(unittest.TestCase):
+    def test_refreshed_row_requires_original_terms_and_unique_price_in_both_snapshots(self):
+        fare = "经济舱\n基础票\n行李规定\n¥2925"
+        updated = fare + "\n剩余座位有限"
+        for rows, allow in (([updated, updated], True), ([updated], False),
+                            ([updated.replace("基础票", "优惠票")], True),
+                            ([updated.replace("2925", "3211")], True),
+                            ([updated.replace("经济舱", "商务舱")], True)):
+            with self.subTest(rows=rows, allow=allow):
+                self.assertEqual(_matching_rows(rows, fare, 2925, allow), [])
+
     def test_shared_table_requires_structurally_shared_directions(self):
         rules = ["托运：每人2件,每件23公斤"]
         shared = _table_rules([["上海 — 大阪\n大阪 — 上海", rules]], "SHA", "OSA")[0]

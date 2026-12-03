@@ -32,6 +32,8 @@ NUMBER_FIELDS = {
 }
 RULE_FIELDS = {"outbound_rule", "inbound_rule"}
 WIRE_ENUMS = {
+    "fare_control_match": {"row_missing", "rows_ambiguous", "control_missing", "controls_ambiguous",
+                           "owner_changed", "exact", "refreshed", "return_panel_missing"},
     "method": {"GET", "POST", "HEAD", "OPTIONS", "other"},
     "resource_type": {"document", "xhr", "fetch", "script", "other"},
     "content_type": {"application/json", "text/html", "text/plain", "application/octet-stream",
