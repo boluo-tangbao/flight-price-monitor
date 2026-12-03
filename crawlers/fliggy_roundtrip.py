@@ -10,6 +10,8 @@ import json
 import math
 from pathlib import Path
 import re
+import sys
+from time import monotonic
 from urllib.parse import urlencode, urlsplit
 
 import httpx
@@ -18,7 +20,7 @@ from playwright.sync_api import Error as BrowserError, TimeoutError as BrowserTi
 from core.collection import FetchFailure
 from core import collection_trace as trace
 from core.models import RoundTripQuote
-from .fliggy_fare_details import check_access, read_fare_details
+from .fliggy_fare_details import browser_failure, check_access, read_fare_details
 
 
 CALENDAR_URL = "https://r.fliggy.com/cheapestCalendar/pc"
@@ -26,6 +28,7 @@ CALENDAR_REFERER = "https://sijipiao.fliggy.com/"
 SEARCH_URL = "https://sijipiao.fliggy.com/ie/flight_search_result.htm"
 LOGIN_HOME = "https://www.fliggy.com/?tab=flight"
 CITY_NAMES = {"SHA": "上海", "OSA": "大阪"}
+VERIFICATION_SECONDS = 120
 ACCESS_DENIED = re.compile(r"referer is not safe|access denied|访问受限|安全验证|滑动验证|captcha", re.I)
 ERROR_URL = re.compile(r"(?:https?://|(?<!:)//)[^\s<>\"'，。；]+", re.I)
 ERROR_SECRET = re.compile(
@@ -174,8 +177,8 @@ def _desktop_browser(crawler, *, headless):
                 yield context
     except BrowserTimeout:
         raise FetchFailure("timeout", "fliggy_desktop_timeout") from None
-    except BrowserError:
-        raise FetchFailure("error", "fliggy_desktop_browser_error") from None
+    except BrowserError as error:
+        raise browser_failure(error) from None
 
 
 def interactive_login(crawler):
@@ -188,19 +191,82 @@ def interactive_login(crawler):
             raise FetchFailure("error", "fliggy_manual_login_requires_terminal") from None
 
 
+def _manual_access(page, url, diagnostics):
+    attempted = False
+
+    def check(timeout=3500, *, status=None):
+        nonlocal attempted
+        try:
+            check_access(page, url, status, timeout=timeout)
+        except FetchFailure as failure:
+            if str(failure) != "fliggy_desktop_verification_required" or attempted or status in (403, 429):
+                raise
+            blocked = failure
+        else:
+            return 0
+
+        attempted = True
+        diagnostics["manual_verification"] = "waiting"
+        print(f"飞猪需要验证。请在当前窗口完成网页验证，保留原查询页。最多等待 {VERIFICATION_SECONDS} 秒。",
+              file=sys.stderr, flush=True)
+        start = monotonic()
+        while not page.is_closed():
+            remaining = int((start + VERIFICATION_SECONDS - monotonic()) * 1000)
+            if remaining <= 0:
+                break
+            try:
+                check_access(page, url, timeout=min(remaining, 3500))
+            except FetchFailure as failure:
+                if failure.status not in ("blocked", "unverified"):
+                    raise
+            except BrowserTimeout:
+                pass
+            except BrowserError:
+                if page.is_closed():
+                    break
+                raise
+            else:
+                diagnostics["manual_verification"] = "resumed"
+                return monotonic() - start
+            try:
+                page.wait_for_timeout(min(500, remaining))
+            except BrowserError:
+                if not page.is_closed():
+                    raise
+        diagnostics["manual_verification"] = "cancelled" if page.is_closed() else "timed_out"
+        raise blocked
+
+    return check
+
+
 def _fetch_desktop(crawler, origin, destination, depart, back, diagnostics):
     url = diagnostics["search_url"]
+    manual = (crawler.config.get("fliggy_wait_for_verification") is True
+              and getattr(crawler, "cloud_storage_state", None) is None)
+    retained = []
     trace.step("browser_init")
-    with _desktop_browser(crawler, headless=crawler.headless) as context:
-        trace.step("search_navigation", url=url)
-        page = context.new_page()
-        response = page.goto(url, wait_until="domcontentloaded", timeout=crawler.timeout_ms)
-        trace.response(response, url)
-        trace.page_location(page)
-        trace.count("searches")
-        check_access(page, url, response.status if response is not None else None)
-        return read_fare_details(page, (origin, destination, depart, back,
-                                       CITY_NAMES[origin], CITY_NAMES[destination], url), diagnostics)
+    try:
+        with _desktop_browser(crawler, headless=crawler.headless and not manual) as context:
+            trace.step("search_navigation", url=url)
+            page = context.new_page()
+            response = page.goto(url, wait_until="domcontentloaded", timeout=crawler.timeout_ms)
+            trace.response(response, url)
+            trace.page_location(page)
+            trace.count("searches")
+            status = response.status if response is not None else None
+            access = _manual_access(page, url, diagnostics) if manual else None
+            if access:
+                access(status=status)
+            else:
+                check_access(page, url, status)
+            return read_fare_details(page, (origin, destination, depart, back,
+                                           CITY_NAMES[origin], CITY_NAMES[destination], url), diagnostics,
+                                     access=access, retained=retained)
+    except FetchFailure as failure:
+        trace.issue(failure.status, str(failure) if str(failure).startswith("fliggy_desktop_") else None)
+        if not failure.prices:
+            failure.prices = retained
+        raise
 
 
 def fetch_round_trip(crawler, origin, destination, depart, back):

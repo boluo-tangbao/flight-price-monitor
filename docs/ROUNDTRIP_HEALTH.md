@@ -31,6 +31,8 @@
 
 `python scripts/compare_round_trip.py --fliggy-login` 打开同一档案供手动登录。需要指定浏览器时，登录和查询都使用相同的 `--fliggy-channel`。飞猪桌面适配保留原项目的往返日历契约，桌面票档采集独立实现。原项目有自动首页预热，本地适配走普通浏览器的手动登录与档案复用。
 
+本地查询遇到网页验证时，可运行 `python scripts/compare_round_trip.py --platforms fliggy --fliggy-channel msedge --fliggy-wait-for-verification --diagnostics`。看到终端提示后，在查询打开的窗口手动完成验证，保留原查询页。脚本等待最多 120 秒，飞猪恢复原行程后自动继续。超时、关闭窗口或同一次查询再次弹出验证时保留 `blocked` 状态。
+
 同程国际往返复用固定上游提交的 `_fetch_intl_rt`、独立桌面档案和会话恢复。上游的国际单程与国内 PC 支线各有首页导航步骤，国际往返在进入单程支线之前直接分流。同程本地适配未移植上游的全局预热调度、软拒恢复和请求节流。验证处理接线保留，`--diagnose` 遇验证只识别并停止。同程的票档和托运展开由本项目实现。
 | 去哪儿网页 | 源码保留历史往返页面解析 | 当前 `core/channels.py` 已将网页 PC/H5 全维度标为 `n`，上游注明停服；不能因旧实现存在而推荐为可用渠道。这是上游当前声明，本轮没有独立测试站点停服情况 |
 | App 渠道 | 智行、去哪儿、携程、同程、飞猪各自 App 往返页面 | 矩阵标记有实现；去哪儿仅国内、同程仅国际、飞猪仅国内且日期有边界，智行/携程有双端通路。依赖 Windows、MuMu、ADB、App 登录快照，不适合直接搬到 GitHub Actions Linux runner |

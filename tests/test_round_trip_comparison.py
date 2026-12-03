@@ -181,6 +181,9 @@ class ComparisonTest(unittest.TestCase):
         }
         notifier = Mock()
         report = compare_round_trips(route, depart, back, results)
+        self.assertEqual(report["platforms"]["tongcheng"]["ticket_status"], "no_quote_collected")
+        self.assertEqual(compare_round_trips(route, depart, back, {"ctrip": FetchResult("empty")})
+                         ["platforms"]["ctrip"]["ticket_status"], "unavailable")
         Alerter(logging.getLogger("notification-test"), notifier).report_joint_round_trip(route, report)
         _, body = notifier.send.call_args.args
         self.assertIn("NH976 · 列表往返起价 ¥2,555.00 · 往返航班未配对", body)

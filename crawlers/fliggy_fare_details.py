@@ -6,12 +6,12 @@ import time
 import unicodedata
 from urllib.parse import parse_qs, urlsplit
 
-from playwright.sync_api import TimeoutError as BrowserTimeout
+from playwright.sync_api import Error as BrowserError, TimeoutError as BrowserTimeout
 
 from core.collection import FetchFailure
 from core.models import RoundTripQuote
 from .fare_tables import visible_table_rows
-from .fare_popups import DetailWait, FarePopup, FARE_RULE_SECONDS, RULE_SECONDS
+from .fare_popups import DetailWait, FarePopup, FARE_RULE_SECONDS, RULE_SECONDS, fare_control_issue
 
 
 RULE_LINK = re.compile(r"^退改签规则\s*及\s*行李额$")
@@ -19,7 +19,7 @@ FLIGHT_NUMBER = re.compile(r"(?<![A-Z0-9])(?:[A-Z][A-Z0-9]|[0-9][A-Z])\d{1,4}(?!
 CALCULATED_TAX_PRICE = re.compile(r"往返\s*含税(?:价(?:格)?)?\s*¥\s*(\d[\d,]*(?:\.\d{1,2})?)")
 AMOUNT = re.compile(r"¥\s*(\d[\d,]*(?:\.\d{1,2})?)")
 BLOCKED_PATH = re.compile(r"_____tmd_____|/punish(?:/|$)|/captcha(?:/|$)", re.I)
-VERIFY_TEXT = re.compile(r"请完成.{0,12}验证|滑动验证|安全验证|访问受限")
+VERIFY_TEXT = re.compile(r"请完成.{0,12}验证|滑动验证|安全验证")
 LOGIN_TEXT = re.compile(r"请先登录|扫码登录|登录后(?:查看|查询)(?:航班|机票)")
 LOGIN_HOSTS = {"login.taobao.com", "login.fliggy.com", "passport.alitrip.com"}
 
@@ -125,7 +125,9 @@ def check_access(page, expected_url, status=None, *, timeout=3500):
     actual, expected = map(urlsplit, (page.url, expected_url))
     if status == 401 or actual.hostname in LOGIN_HOSTS:
         raise FetchFailure("login_required", "fliggy_desktop_login_required")
-    if status in (403, 429) or _visible_verification(page):
+    if status in (403, 429):
+        raise FetchFailure("blocked", f"fliggy_desktop_http_{status}")
+    if _visible_verification(page):
         raise FetchFailure("blocked", "fliggy_desktop_verification_required")
     if status is not None and status >= 400:
         raise FetchFailure("error", "fliggy_desktop_http_error")
@@ -144,8 +146,21 @@ def check_access(page, expected_url, status=None, *, timeout=3500):
     body = page.locator("body").inner_text(timeout=timeout)
     if VERIFY_TEXT.search(body):
         raise FetchFailure("blocked", "fliggy_desktop_verification_required")
+    if "访问受限" in body:
+        raise FetchFailure("blocked", "fliggy_desktop_access_denied")
     if LOGIN_TEXT.search(body):
         raise FetchFailure("login_required", "fliggy_desktop_login_required")
+
+
+def browser_failure(error):
+    message = str(error)
+    if "Element is not attached to the DOM" in message:
+        return FetchFailure("error", "fliggy_desktop_control_detached")
+    if "Target page, context or browser has been closed" in message:
+        return FetchFailure("error", "fliggy_desktop_target_closed")
+    if "Execution context was destroyed" in message or "Frame was detached" in message:
+        return FetchFailure("error", "fliggy_desktop_context_changed")
+    return FetchFailure("error", "fliggy_desktop_browser_error")
 
 
 def _visible_verification(page):
@@ -264,7 +279,7 @@ def _read_fare_rules(popup, link, text, city_from, city_to, legs):
             trace.note(rule_wait_ms=int((time.monotonic() - started) * 1000))
 
 
-def _inspect_pair(page, itinerary, flights, tax_display, links, popup, diagnostics, deadline):
+def _inspect_pair(page, itinerary, flights, tax_display, links, popup, diagnostics):
     from core import collection_trace as trace
 
     origin, destination, depart, back, city_from, city_to, url = itinerary
@@ -276,13 +291,14 @@ def _inspect_pair(page, itinerary, flights, tax_display, links, popup, diagnosti
         price = _fare_price(text, tax_display)
         if price is None:
             diagnostics["fare_cards_price_unverified"] += 1
+            trace.coverage_gap("fare_price_not_verified")
             trace.event("read_fare_prices", "unverified", "fare_price_not_verified",
                         flight_no=outward, return_flight_no=inward)
             continue
         legs = {}
         trace.step("read_checked_baggage", flight_no=outward, return_flight_no=inward,
                    price_cny=price)
-        reached_deadline = time.monotonic() >= deadline
+        reached_deadline = not popup.wait.remaining_ms()
         interruption = None
         reason = None
         timed_out = False
@@ -294,11 +310,22 @@ def _inspect_pair(page, itinerary, flights, tax_display, links, popup, diagnosti
                 timed_out = True
             except FetchFailure as error:
                 interruption = error
+            except BrowserError as error:
+                reason = fare_control_issue(error)
+                if reason:
+                    legs.clear()
+                else:
+                    interruption = browser_failure(error)
         if reached_deadline:
             trace.issue("timeout", "detail_deadline")
         elif interruption:
-            trace.issue(interruption.status, {"blocked": "access_verification",
-                        "login_required": "access_login_required"}.get(interruption.status))
+            evidence = str(interruption)
+            trace.issue(interruption.status, evidence if evidence in {
+                "fliggy_desktop_verification_required", "fliggy_desktop_access_denied",
+                "fliggy_desktop_login_required", "fliggy_desktop_round_trip_page_not_matched",
+                "fliggy_desktop_target_closed", "fliggy_desktop_context_changed",
+                "fliggy_desktop_browser_error",
+            } else None)
         elif timed_out:
             trace.issue("timeout", "rule_read_timeout", interrupts=False)
         elif reason:
@@ -319,25 +346,36 @@ def _inspect_pair(page, itinerary, flights, tax_display, links, popup, diagnosti
             raise interruption
 
 
-def read_fare_details(page, itinerary, diagnostics):
+def read_fare_details(page, itinerary, diagnostics, *, access=None, retained=None):
     """Inspect up to eight flight pairs by navigating visible flight controls."""
     from core import collection_trace as trace
 
     _, _, depart, back, _, _, url = itinerary
-    deadline = time.monotonic() + 120
-    popup = FarePopup(page, DetailWait(page, deadline,
-                     lambda timeout: check_access(page, url, timeout=timeout)), "fliggy")
+    manual_wait = 0
+
+    def clock():
+        return time.monotonic() - manual_wait
+
+    def check(timeout=3500):
+        nonlocal manual_wait
+        if access is None:
+            check_access(page, url, timeout=timeout)
+        else:
+            manual_wait += access(timeout)
+
+    deadline = clock() + 120
+    popup = FarePopup(page, DetailWait(page, deadline, check, clock=clock), "fliggy")
     diagnostics.update(fare_cards_seen=0, fare_cards_price_unverified=0,
                        baggage_hovers=0, fare_cards=[], pairs_scanned=[])
 
     def wait(read, seconds=12):
-        end = min(deadline, time.monotonic() + seconds)
+        end = min(deadline, clock() + seconds)
         while True:
             trace.page_location(page)
-            check_access(page, url)
+            check()
             if value := read():
                 return value
-            if time.monotonic() >= end:
+            if clock() >= end:
                 return None
             page.wait_for_timeout(200)
 
@@ -363,10 +401,10 @@ def read_fare_details(page, itinerary, diagnostics):
     def ordered(options):
         return sorted(options, key=lambda number: (options[number][1] is None, options[number][1] or 0))
 
-    detailed = []
+    detailed = [] if retained is None else retained
     for index, outward in enumerate(ordered(outbounds)[:4]):
         trace.step("select_outbound", flight_no=outward)
-        if time.monotonic() >= deadline:
+        if clock() >= deadline:
             trace.issue("timeout", "detail_deadline")
             break
         try:
@@ -394,7 +432,7 @@ def read_fare_details(page, itinerary, diagnostics):
             for position, inward in enumerate(ordered(inbounds)[:2]):
                 pair = {"flight_no": outward, "return_flight_no": inward}
                 trace.step("select_return", **pair)
-                if time.monotonic() >= deadline:
+                if clock() >= deadline:
                     trace.issue("timeout", "detail_deadline")
                     break
                 if position:
@@ -419,7 +457,7 @@ def read_fare_details(page, itinerary, diagnostics):
                 diagnostics["pairs_scanned"].append([outward, inward])
                 trace.count("pairs_scanned")
                 detailed.extend(_inspect_pair(page, itinerary, (outward, inward), match[1] is not None,
-                                               rules, popup, diagnostics, deadline))
+                                               rules, popup, diagnostics))
         except BrowserTimeout:
             trace.issue("timeout", "pair_timeout")
             diagnostics["pair_timeouts"] = diagnostics.get("pair_timeouts", 0) + 1

@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
+from playwright.sync_api import Error as BrowserError
 
 from core.collection import FetchFailure, FetchResult, collect
 from core.models import Route, RoundTripQuote
@@ -22,14 +23,25 @@ class FliggyRoundTripTests(unittest.TestCase):
     depart = "2027-02-15"
     back = "2027-02-22"
 
+    def test_http_denial_does_not_report_visible_verification(self):
+        url = _search_url("SHA", "OSA", self.depart, self.back)
+        for code in (403, 429):
+            with self.subTest(code=code), self.assertRaises(FetchFailure) as caught:
+                check_access(MagicMock(url=url), url, status=code)
+            self.assertEqual((caught.exception.status, str(caught.exception)),
+                             ("blocked", f"fliggy_desktop_http_{code}"))
+
     def test_completed_hidden_challenge_does_not_block_flight_results(self):
         url = _search_url("SHA", "OSA", self.depart, self.back)
         page = MagicMock(url=url)
         main = MagicMock(url=url, parent_frame=None)
         challenge = MagicMock(url="https://sijipiao.fliggy.com/_____tmd_____/punish", parent_frame=main)
         page.frames = [main, challenge]
-        page.locator.return_value.inner_text.return_value = "选择去程 春秋航空 9C6575"
+        page.locator.return_value.inner_text.return_value = "访问受限"
         challenge.frame_element.return_value.is_visible.return_value = False
+        with self.assertRaisesRegex(FetchFailure, "fliggy_desktop_access_denied"):
+            check_access(page, url)
+        page.locator.return_value.inner_text.return_value = "选择去程 春秋航空 9C6575"
         check_access(page, url)
         challenge.frame_element.return_value.is_visible.return_value = True
         with self.assertRaises(FetchFailure) as caught:
@@ -46,6 +58,33 @@ class FliggyRoundTripTests(unittest.TestCase):
         page = MagicMock(url=url, frames=[main, container, challenge])
         page.locator.return_value.inner_text.return_value = "选择去程"
         check_access(page, url)
+
+    def test_manual_verification_waits_for_same_route_and_can_only_resume_once(self):
+        url = _search_url("SHA", "OSA", self.depart, self.back)
+        page = MagicMock()
+        page.is_closed.return_value = False
+        diagnostics = {}
+        blocked = FetchFailure("blocked", "fliggy_desktop_verification_required")
+        redirected = FetchFailure("unverified", "fliggy_desktop_round_trip_page_not_matched")
+        with patch.object(fliggy_roundtrip, "check_access", side_effect=[blocked, redirected, None, blocked]) as access, \
+                patch("sys.stderr"):
+            check = fliggy_roundtrip._manual_access(page, url, diagnostics)
+            self.assertGreaterEqual(check(status=200), 0)
+            with self.assertRaises(FetchFailure):
+                check()
+        self.assertEqual(diagnostics["manual_verification"], "resumed")
+        self.assertEqual([call.args[1] for call in access.call_args_list], [url] * 4)
+        page.wait_for_timeout.assert_called_once()
+        page.goto.assert_not_called()
+
+    def test_manual_verification_leaves_explicit_http_refusal_blocked(self):
+        url = _search_url("SHA", "OSA", self.depart, self.back)
+        page = MagicMock(url=url)
+        diagnostics = {}
+        with self.assertRaises(FetchFailure):
+            fliggy_roundtrip._manual_access(page, url, diagnostics)(status=429)
+        self.assertEqual(diagnostics, {})
+        page.wait_for_timeout.assert_not_called()
 
     def test_original_calendar_link_city_code_aliases_are_checked(self):
         expected = _search_url("SHA", "OSA", self.depart, self.back)
@@ -154,7 +193,7 @@ class FliggyRoundTripTests(unittest.TestCase):
         report = compare_round_trips(route, self.depart, self.back, {"fliggy": result})
         self.assertEqual([row["ticket_price_cny"] for row in report["ranked_ticket"]], [2510])
         self.assertEqual(report["ranked_ticket"][0]["checked_baggage_status"], "unverified")
-        self.assertEqual(report["platforms"]["fliggy"]["ticket_status"], "available")
+        self.assertEqual(report["platforms"]["fliggy"]["ticket_status"], "reference_only")
         self.assertEqual(report["ranked_verified"], [])
 
     def test_calendar_and_selected_fare_keep_separate_prices_and_baggage(self):
@@ -196,6 +235,29 @@ class FliggyRoundTripTests(unittest.TestCase):
         self.assertEqual([call.kwargs["headless"] for call in launch.call_args_list], [False, True])
         self.assertEqual([call.args[0] for call in page.goto.call_args_list],
                          [fliggy_roundtrip.LOGIN_HOME, url])
+
+    def test_browser_close_failure_keeps_fares_already_read(self):
+        crawler = FliggyCrawler({}, logging.getLogger(__name__))
+        url = _search_url("SHA", "OSA", self.depart, self.back)
+        fare = RoundTripQuote("fliggy", "SHA", "OSA", self.depart, 2724,
+                             flight_no="NH976", return_date=self.back, return_flight_no="NH975",
+                             price_basis="fliggy_selected_round_trip_tax")
+
+        def read(*args, retained, **kwargs):
+            retained.append(fare)
+            return retained
+
+        with patch.object(fliggy_roundtrip, "sync_playwright") as playwright, \
+                patch.object(fliggy_roundtrip, "check_access"), \
+                patch.object(fliggy_roundtrip, "read_fare_details", side_effect=read):
+            chromium = playwright.return_value.__enter__.return_value.chromium
+            chromium.launch_persistent_context.return_value.__exit__.side_effect = BrowserError(
+                "Target page, context or browser has been closed")
+            with self.assertRaises(FetchFailure) as failed:
+                fliggy_roundtrip._fetch_desktop(crawler, "SHA", "OSA", self.depart, self.back,
+                                                {"search_url": url})
+        self.assertEqual(str(failed.exception), "fliggy_desktop_target_closed")
+        self.assertEqual(failed.exception.prices, [fare])
 
     def test_manual_login_command_does_not_run_comparison(self):
         with patch("sys.argv", ["compare_round_trip.py", "--fliggy-login", "--fliggy-channel", "chrome"]), patch(

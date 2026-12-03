@@ -11,7 +11,7 @@ from core import collection_trace as trace
 from core.baggage import baggage_total
 from core.collection import FetchFailure
 from .ctrip_baggage import included_baggage, read_rules
-from .fare_popups import DetailWait, FarePopup, FARE_RULE_SECONDS
+from .fare_popups import DetailWait, FarePopup, FARE_RULE_SECONDS, fare_control_issue
 
 
 DETAIL_SECONDS = 60
@@ -78,10 +78,16 @@ def _priced_rows(rows):
     return sorted(priced, key=lambda row: row[0])
 
 
+def _fare_identity(text):
+    # This promotion loads after the fare rows and can replace their DOM nodes.
+    return re.sub(r"赠外币兑换券[ \t]*$", "", text, flags=re.M).strip()
+
+
 def _rule_control(rows, fare_text):
     # Match the currently rendered fare text before creating a handle. Identical
     # rows are ambiguous and their prices can still be retained.
-    matches = [index for index, text in enumerate(rows.all_inner_texts()) if text == fare_text]
+    identity = _fare_identity(fare_text)
+    matches = [index for index, text in enumerate(rows.all_inner_texts()) if _fare_identity(text) == identity]
     if len(matches) != 1:
         return None
     fare = rows.nth(matches[0])
@@ -127,7 +133,7 @@ def read_details(page, fallback, check_access, diagnostics):
     def record_failure(outcome, evidence, *, interrupts=True):
         nonlocal status
         trace.issue(outcome, evidence, interrupts=interrupts)
-        if status in ("ok", "parse_error") or outcome == "timeout":
+        if status in ("ok", "parse_error") or outcome in ("timeout", "error"):
             status = outcome
             diagnostics["detail_evidence"] = evidence
 
@@ -228,22 +234,30 @@ def read_details(page, fallback, check_access, diagnostics):
                 stage = "baggage_rules"
                 trace.step("read_checked_baggage", price_cny=price, **pair)
                 legs = {}
+
+                def current_rule_control():
+                    rows = _fare_rows(page, inbound)
+                    return _rule_control(rows, fare_text) if rows is not None else None
+
                 try:
                     with wait.within(FARE_RULE_SECONDS):
                         access(wait.timeout())
-                        current = _fare_rows(page, inbound)
-                        control = _rule_control(current, fare_text) if current is not None else None
-                        reason = (popup.open(control, click_if_missing=True,
-                                             matches_fare=lambda node: node.evaluate(
-                                                 "link => link.closest('.seat-row')?.innerText") == fare_text)
-                                  if control is not None
-                                  else "rule_control_not_matched")
+                        reason = popup.open(current_rule_control, click_if_missing=True,
+                                            matches_fare=lambda node: _fare_identity(node.evaluate(
+                                                "link => link.closest('.seat-row')?.innerText") or "")
+                                            == _fare_identity(fare_text))
                         if reason is None:
                             reason = read_rules(popup, original.from_city, original.to_city, legs)
                         if reason:
                             record_failure("parse_error", reason, interrupts=False)
                 except BrowserTimeout:
                     record_failure("timeout", "fare_details_baggage_timeout", interrupts=False)
+                except BrowserError as error:
+                    issue = fare_control_issue(error)
+                    if issue is None:
+                        raise
+                    legs.clear()
+                    record_failure("parse_error", issue, interrupts=False)
                 finally:
                     trace.baggage_observation(legs)
                     trace.count("fares_scanned")

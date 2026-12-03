@@ -92,7 +92,7 @@ def actions_summary(status, process_outcome):
     if not records:
         return "\n".join(lines + ["本次运行没有已写入的采集记录。", ""])
     lines += [
-        "| 平台 | 航线与日期 | 执行结果 | 原始状态 | 列表 / 票价 / 日历 | 两程核实 / 待核实 / 需加购 | 覆盖 |",
+        "| 平台 | 航线与日期 | 执行结果 | 原始状态 | 列表价 / 具体票档 / 日历参考价 | 两程规则已读 / 规则待核实 / 需加购 | 覆盖 |",
         "| --- | --- | --- | --- | ---: | ---: | --- |",
     ]
     for record in records:
@@ -106,7 +106,9 @@ def actions_summary(status, process_outcome):
             f"{data['list_quotes']} / {data['specific_fares']} / {data['calendar_references']} | "
             f"{data['both_legs_verified']} / {data['baggage_unverified']} / {data['baggage_purchase_required']} | "
             f"{coverage_label} |")
-    lines += ["", "阶段、原始原因与覆盖明细见 `collection-status.json` 和 `collection-evidence.json`。", ""]
+    lines += ["", "两程规则已读包含明确无免费托运的票档。需加购单独计数，可与前两项重叠。"
+              "日历价仅供日期参考。含两程免费托运的已核实票档见 `comparison.json` 的 `ranked_verified`。",
+              "", "阶段、原始原因与覆盖明细见 `collection-status.json` 和 `collection-evidence.json`。", ""]
     return "\n".join(lines)
 
 

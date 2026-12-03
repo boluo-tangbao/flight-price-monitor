@@ -50,6 +50,8 @@ def main():
                              help="Query Fliggy's date-level calendar for diagnosis")
     fliggy_mode.add_argument("--fliggy-login", action="store_true",
                              help="Open the Fliggy desktop profile for manual sign-in")
+    fliggy_mode.add_argument("--fliggy-wait-for-verification", action="store_true",
+                             help="Wait in the local desktop browser for manual Fliggy verification")
     parser.add_argument("--diagnostics", action="store_true",
                         help="Show pending-baggage subsets and detailed fare collection records")
     args = parser.parse_args()
@@ -67,6 +69,10 @@ def main():
         config["fliggy_pc_browser_channel"] = args.fliggy_channel
     if args.fliggy_calendar_only:
         config["fliggy_calendar_only"] = True
+    if args.fliggy_wait_for_verification:
+        if "fliggy" not in providers:
+            parser.error("--fliggy-wait-for-verification requires the fliggy platform")
+        config["fliggy_wait_for_verification"] = True
     profile_root = Path(config.get("user_data_dir", "user_data"))
     if not profile_root.is_absolute():
         config["user_data_dir"] = str(ROOT / profile_root)

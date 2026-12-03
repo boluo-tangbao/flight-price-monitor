@@ -102,9 +102,15 @@ def compare_round_trips(route, depart, back, results):
             else:
                 ranked.append(row)
                 verified_count += 1
-        platforms[platform] = {"status": result.status, "evidence": result.evidence,
-                               **result_summary(result, platform, route.from_code, route.to_code, depart, back),
-                               "ticket_status": "available" if ticket_count else "unavailable",
+        summary = result_summary(result, platform, route.from_code, route.to_code, depart, back)
+        ticket_status = "no_quote_collected"
+        if ticket_count:
+            ticket_status = ("reference_only" if ticket_count == summary["data"]["calendar_references"]
+                             else "available")
+        elif result.status == "empty":
+            ticket_status = "unavailable"
+        platforms[platform] = {"status": result.status, "evidence": result.evidence, **summary,
+                               "ticket_status": ticket_status,
                                "ticket_quotes": ticket_count,
                                "verified_quotes": verified_count, "pending_quotes": pending_count,
                                "rejected_quotes": rejected_count,

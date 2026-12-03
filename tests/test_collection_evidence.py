@@ -6,6 +6,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
+from playwright.sync_api import Error as BrowserError
+
 from core import collection_trace as trace
 from core.collection import FetchFailure, FetchResult, collect, result_summary
 from core.health import HealthMonitor
@@ -38,8 +40,12 @@ def capture(query, platform="fliggy", run_id=RUN_ID):
 class EvidenceTests(unittest.TestCase):
     def test_fliggy_fares_survive_interruption_during_rule_read(self):
         itinerary = (*TRIP, "上海", "大阪", "https://sijipiao.fliggy.com/ie/flight_search_result.htm")
-        for error, status in ((FetchFailure("blocked", "fliggy_desktop_verification_required"), "blocked"),
-                              (FetchFailure("timeout", "private browser message"), "timeout")):
+        for error, status, evidence in (
+                (FetchFailure("blocked", "fliggy_desktop_verification_required"),
+                 "blocked", "fliggy_desktop_verification_required"),
+                (FetchFailure("timeout", "private browser message"), "timeout", "private browser message"),
+                (BrowserError("Execution context was destroyed: private browser message"),
+                 "error", "fliggy_desktop_context_changed")):
             with self.subTest(status=status):
                 diagnostics = dict(fare_cards_seen=0, fare_cards_price_unverified=0,
                                    baggage_hovers=0, fare_cards=[])
@@ -53,9 +59,10 @@ class EvidenceTests(unittest.TestCase):
                     offers = []
                     try:
                         offers.extend(_inspect_pair(Mock(), itinerary, ("NH976", "MM079"), True,
-                                                    links, Mock(), diagnostics, float("inf")))
+                                                    links, Mock(), diagnostics))
                     except FetchFailure as failure:
-                        raise FetchFailure(status, "interrupted_rule_read", offers) from failure
+                        failure.prices = offers
+                        raise
                     return offers
 
                 with patch("crawlers.fliggy_fare_details._fare_text", return_value="fixture"), \
@@ -65,6 +72,7 @@ class EvidenceTests(unittest.TestCase):
                     result = capture(query)
                 summary = result_summary(result, "fliggy", *TRIP)
                 self.assertEqual(result.status, status)
+                self.assertEqual(result.evidence, evidence)
                 self.assertEqual([q.price for q in result.prices], [2724, 2870])
                 self.assertEqual(summary["execution"], "partial")
                 self.assertEqual(summary["coverage"]["state"], "incomplete")

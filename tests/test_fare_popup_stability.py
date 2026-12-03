@@ -6,15 +6,15 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as BrowserError, sync_playwright
 
 from core.baggage import baggage_total
 from core.collection import collect, result_summary
-from crawlers.ctrip_baggage import text_rules
+from crawlers.ctrip_baggage import read_rules, text_rules
 from crawlers.ctrip_fare_details import read_details
 from crawlers.ctrip_roundtrip import check_access
 from crawlers.fare_popups import DetailWait, FarePopup
-from crawlers.fliggy_fare_details import RULE_LINK, _inspect_pair
+from crawlers.fliggy_fare_details import RULE_LINK, _inspect_pair, _read_fare_rules
 from test_ctrip_fare_details import quote
 
 
@@ -43,6 +43,10 @@ CTRIP_HTML = """
 <main><div id=out>9C6575 A320<br>¥2500起<br>往返含税价<br><i>正在加载</i></div>
 <div id=returns></div></main>
 <div id=tooltip hidden style="position:absolute;left:350px;top:8px;white-space:pre-line"></div>
+<style>#refund { display:none } #tooltip:not([hidden]) + #refund { display:table }</style>
+<table id=refund style="position:absolute;left:620px;top:8px"><tr><th>
+<div class="tooltip-tab"><a class=current>上海 — 大阪</a> <a>大阪 — 上海</a></div>
+</th></tr><tr><td>起飞前　成人：不得退票和退税</td></tr></table>
 <div hidden aria-hidden=true>行李规定 上海—大阪
 托运：总重99公斤
 大阪—上海
@@ -94,6 +98,23 @@ CTRIP_UI = r"""opts => {
                                 const link = row.querySelector('button');
                                 link.onmouseenter = () => {
                                     window.opened.push(fare);
+                                    if (fare === opts.replaceRuleOnHover) {
+                                        if (opts.latePromotion) {
+                                            for (const fareRow of panel.querySelectorAll('.seat-row')) {
+                                                const cabin = fareRow.firstElementChild;
+                                                cabin.insertAdjacentText('beforeend', '赠外币兑换券');
+                                            }
+                                        }
+                                        const replacement = link.cloneNode();
+                                        replacement.textContent = link.textContent;
+                                        replacement.onclick = () => {
+                                            tooltip.hidden = false;
+                                            tooltip.innerText = '行李规定\n上海—大阪\n托运：20公斤\n大阪—上海\n托运：23公斤';
+                                        };
+                                        replacement.onmouseleave = () => tooltip.hidden = true;
+                                        link.replaceWith(replacement);
+                                        return;
+                                    }
                                     if (fare === opts.verify) {
                                         document.querySelector('main').insertAdjacentHTML('afterbegin','<p>请完成安全验证</p>');
                                         return;
@@ -213,7 +234,7 @@ class BrowserPopupTests(unittest.TestCase):
         crawler = SimpleNamespace(name="fliggy", logger=logging.getLogger("offline-fliggy-stability"),
                                   fetch_round_trip=lambda *_: list(_inspect_pair(
                                       self.page, itinerary, ("NH976", "MM079"), True,
-                                      self.page.get_by_text(RULE_LINK), reader, diagnostics, deadline)))
+                                      self.page.get_by_text(RULE_LINK), reader, diagnostics)))
         return collect(crawler, *TRIP)
 
     @staticmethod
@@ -267,6 +288,28 @@ class BrowserPopupTests(unittest.TestCase):
         self.assertEqual(result.evidence, "current_popup_missing")
         self.assertEqual([baggage_total(q) for q in self.specific(result)], [None, 2580, 2700])
 
+    def test_ambiguous_rule_element_keeps_ticket_and_continues_on_both_platforms(self):
+        for collect_fares, target, reader, totals in (
+                (self.ctrip, "crawlers.ctrip_fare_details.read_rules", read_rules, [None, 2580, 2700]),
+                (self.fliggy, "crawlers.fliggy_fare_details._read_fare_rules", _read_fare_rules, [None, 2831])):
+            with self.subTest(target=target), patch(target) as mocked:
+                def read(*args):
+                    if mocked.call_count == 1:
+                        raise BrowserError("Locator.evaluate: strict mode violation: resolved to 2 elements")
+                    return reader(*args)
+
+                mocked.side_effect = read
+                result = collect_fares()
+                self.assertEqual([baggage_total(q) for q in self.specific(result)], totals)
+                self.assertTrue(any(e.get("reason") == "rule_control_ambiguous"
+                                    for e in result.diagnostics["events"]))
+
+    def test_ctrip_replaced_rule_control_is_rebound_before_click(self):
+        with patch("crawlers.fare_popups.OPEN_SECONDS", 0.45):
+            result = self.ctrip(replaceRuleOnHover=2542, latePromotion=True)
+        self.assertEqual((result.status, result.evidence), ("ok", ""))
+        self.assertEqual([baggage_total(q) for q in self.specific(result)], [2542, 2580, 2700])
+
     def test_ctrip_unreadable_or_conflicting_direction_stays_pending(self):
         for content, reason in (("额度以旅客票面为准 20公斤", "rule_format_unsupported"),
                                 ("20公斤\n托运：23公斤", "rule_conflict")):
@@ -299,6 +342,18 @@ class BrowserPopupTests(unittest.TestCase):
         self.assertEqual([baggage_total(q) for q in self.specific(result)], [2724, 2831])
         self.assertEqual(self.page.evaluate("window.opened"), ["first", "second"])
         self.assertEqual(result_summary(result, "fliggy", *TRIP)["data"]["both_legs_verified"], 2)
+
+    def test_popup_reader_survives_navigation_between_flight_pairs(self):
+        for kind, label in (("ctrip", "行李规定"), ("fliggy", "行李额说明")):
+            with self.subTest(platform=kind):
+                reader = FarePopup(self.page, DetailWait(self.page, monotonic() + 12, lambda _: None), kind)
+                for pair, kg in enumerate((20, 20, 23)):
+                    self.page.goto(f"data:text/html,<title>{kind}{pair}</title>")
+                    self.page.set_content(f'<button onmouseenter="tip.hidden=false">规则</button>'
+                                          f'<div id=tip role=tooltip hidden><h3>{label}</h3>'
+                                          f'成人 托运行李：{kg}公斤</div>')
+                    self.assertIsNone(reader.open(self.page.get_by_role("button")))
+                    self.assertIn(f"{kg}公斤", reader.text(reader.current()))
 
     def test_fliggy_sticky_or_reused_unchanged_tooltip_never_crosses_fares(self):
         for opts, reason, opened in (({"sticky": True}, "previous_popup_not_closed", ["first"]),

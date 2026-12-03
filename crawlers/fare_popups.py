@@ -2,7 +2,7 @@
 from contextlib import contextmanager
 from time import monotonic
 
-from playwright.sync_api import Locator, TimeoutError as BrowserTimeout
+from playwright.sync_api import Error as BrowserError, Locator, TimeoutError as BrowserTimeout
 
 from core import collection_trace as trace
 
@@ -27,24 +27,36 @@ _ARM_CONTROL = """node => {
 }"""
 
 
+def fare_control_issue(error):
+    # Only these errors are local to a control. Navigation and browser failures
+    # must stop the scan before another quote can be attributed to this trip.
+    message = str(error).splitlines()[0] if str(error) else ""
+    if "Element is not attached to the DOM" in message:
+        return "rule_control_not_matched"
+    if "strict mode violation:" in message:
+        return "rule_control_ambiguous"
+    return None
+
+
 class DetailWait:
-    def __init__(self, page, deadline, access):
+    def __init__(self, page, deadline, access, *, clock=monotonic):
         self.page = page
         self.deadline = deadline
         self.access = access
+        self.clock = clock
         self.end = deadline
 
     @contextmanager
     def within(self, seconds):
         previous = self.end
-        self.end = min(previous, monotonic() + seconds)
+        self.end = min(previous, self.clock() + seconds)
         try:
             yield
         finally:
             self.end = previous
 
     def remaining_ms(self):
-        return max(0, int((self.end - monotonic()) * 1000))
+        return max(0, int((self.end - self.clock()) * 1000))
 
     def timeout(self, limit=ACTION_MS):
         remaining = self.remaining_ms()
@@ -71,9 +83,18 @@ class DetailWait:
 
 # These are the headings and structural markers already used by the two readers.
 # Node stamps are local to this document. They never enter collection evidence.
-_SURFACES = r"""(body, {kind, trigger, previousTrigger, maximum}) => {
+_SURFACES = r"""(body, {kind, beginFare, maximum}) => {
     const key = Symbol.for('flight-monitor.rule-nodes');
     const state = window[key] ??= {ids: new WeakMap(), next: 0};
+    const sameDocument = beginFare === null || state.lastFare === beginFare - 1;
+    if (beginFare !== null) {
+        state.lastFare = beginFare;
+        state.previousTrigger = state.activation?.node ?? state.previousTrigger;
+        state.activation?.listeners.abort();
+        state.activation = null;
+    }
+    const trigger = state.activation?.node;
+    const previousTrigger = state.previousTrigger;
     const id = node => {
         if (!state.ids.has(node)) state.ids.set(node, ++state.next);
         return state.ids.get(node);
@@ -90,7 +111,12 @@ _SURFACES = r"""(body, {kind, trigger, previousTrigger, maximum}) => {
             .map(value => document.getElementById(value)).filter(Boolean) : [];
     const anchors = [...body.querySelectorAll('th,.tooltip-tab,[role="tooltip"],div,span,p,h2,h3,h4')].filter(node => {
         if (node.matches('th')) return node.textContent.trim() === label && visible(node);
-        if (kind === 'ctrip' && node.matches('.tooltip-tab')) return visible(node);
+        if (kind === 'ctrip' && node.matches('.tooltip-tab')) {
+            const table = node.closest('table') || node.parentElement;
+            // Refund and baggage tables can open together and both use these tabs.
+            return visible(node) && (table.matches('.luggage-rules') ||
+                   [...table.querySelectorAll('.luggage-type')].some(visible));
+        }
         if (node.matches('[role="tooltip"]')) return node.textContent.trimStart().startsWith(label) && visible(node);
         if ([...node.children].some(child => child.localName !== 'br')) return false;
         if (!node.textContent.trimStart().startsWith(label) || !visible(node)) return false;
@@ -134,6 +160,7 @@ _SURFACES = r"""(body, {kind, trigger, previousTrigger, maximum}) => {
         return 'body > ' + parts.join(' > ');
     };
     return {
+        sameDocument,
         trigger_active: Boolean(trigger?.isConnected && state.activation?.node === trigger &&
                                 state.activation.fired),
         surfaces: top.filter(visible).map(node => {
@@ -183,25 +210,36 @@ class FarePopup:
         self.kind = kind
         self.previous = set()
         self.observed = set()
-        self.trigger = None
-        self.previous_trigger = None
+        self.fare_sequence = 0
         self.owner = None
         self.owner_location = None
 
-    def snapshot(self):
+    def snapshot(self, *, begin_fare=None):
         return self.page.locator("body").evaluate(
-            _SURFACES, {"kind": self.kind, "trigger": self.trigger, "maximum": MAX_RULE_CHARS,
-                        "previousTrigger": self.previous_trigger},
+            _SURFACES, {"kind": self.kind, "beginFare": begin_fare, "maximum": MAX_RULE_CHARS},
             timeout=self.wait.timeout())
 
+    def _fare_trigger(self, control, matches_fare):
+        if callable(control):
+            control = control()
+        if isinstance(control, Locator):
+            control = control.element_handle(timeout=self.wait.timeout()) if control.count() == 1 else None
+        if control is not None and (matches_fare is None or matches_fare(control)):
+            return control
+        return None
+
     def open(self, control, *, click_if_missing=False, matches_fare=None):
-        self.previous_trigger = self.trigger or self.previous_trigger
-        self.trigger = None
         self.owner = None
         self.owner_location = None
-        self.previous.update(self.observed)
+        self.fare_sequence += 1
+        seen = self.snapshot(begin_fare=self.fare_sequence)
+        if seen["sameDocument"]:
+            self.previous.update(self.observed)
+        else:
+            # Node stamps from a previous document have no meaning in this one.
+            self.previous.clear()
         self.observed.clear()
-        for root in self.snapshot()["surfaces"]:
+        for root in seen["surfaces"]:
             self.previous.update(root["rule_stamps"])
         started = monotonic()
         self.page.mouse.move(0, 0)
@@ -209,22 +247,26 @@ class FarePopup:
             trace.note(popup_close_ms=int((monotonic() - started) * 1000))
             return "previous_popup_not_closed"
         trace.note(popup_close_ms=int((monotonic() - started) * 1000))
-        if isinstance(control, Locator):
-            if control.count() != 1:
-                return "rule_control_not_matched"
-            self.trigger = control.element_handle(timeout=self.wait.timeout())
-        else:
-            self.trigger = control
-        if self.trigger is None or (matches_fare is not None and not matches_fare(self.trigger)):
-            return "rule_control_not_matched"
         started = monotonic()
         try:
-            self.trigger.evaluate(_ARM_CONTROL)
-            self.trigger.hover(timeout=self.wait.timeout())
+            trigger = self._fare_trigger(control, matches_fare)
+            if trigger is None:
+                return "rule_control_not_matched"
+            trigger.evaluate(_ARM_CONTROL)
+            try:
+                trigger.hover(timeout=self.wait.timeout())
+            except BrowserError as error:
+                if not (click_if_missing and fare_control_issue(error) == "rule_control_not_matched"):
+                    raise
             if self.wait.until(self.current, OPEN_SECONDS):
                 return None
             if click_if_missing and not self.snapshot()["surfaces"]:
-                self.trigger.click(timeout=self.wait.timeout())
+                if not trigger.evaluate("node => node.isConnected"):
+                    trigger = self._fare_trigger(control, matches_fare)
+                    if trigger is None:
+                        return "rule_control_not_matched"
+                    trigger.evaluate(_ARM_CONTROL)
+                trigger.click(timeout=self.wait.timeout())
                 if self.wait.until(self.current, OPEN_SECONDS):
                     return None
             seen = self.snapshot()
@@ -234,6 +276,10 @@ class FarePopup:
             if len(roots) == 1 and seen["trigger_active"] and not roots[0]["ready"]:
                 return "rule_format_unsupported"
             return "popup_ownership_unconfirmed"
+        except BrowserError as error:
+            if issue := fare_control_issue(error):
+                return issue
+            raise
         finally:
             trace.note(popup_open_ms=int((monotonic() - started) * 1000))
 

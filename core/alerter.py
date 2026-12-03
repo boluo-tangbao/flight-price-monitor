@@ -13,11 +13,21 @@ PLATFORM_NAMES = {"ctrip": "携程", "tongcheng": "同程", "fliggy": "飞猪",
 COLLECTION_STATUS = {"ok": "已返回报价", "empty": "明确无票", "timeout": "采集超时",
                      "login_required": "需登录", "blocked": "查询受阻",
                      "parse_error": "详情未核实", "unsupported": "暂不支持",
-                     "error": "采集失败"}
+                     "unverified": "证据不足", "unknown_empty": "未取得报价，原因未明",
+                     "skipped": "已跳过", "error": "采集失败"}
 JOINT_COLLECTION_EVIDENCE = {
     "fare_baggage_rules_incomplete": "部分托运规则未读全",
     "tongcheng_list_http_406": "报价接口返回 HTTP 406",
     "fliggy_desktop_verification_required": "本轮遇到验证",
+    "fliggy_desktop_http_403": "报价页面拒绝访问（HTTP 403）",
+    "fliggy_desktop_http_429": "报价页面限制请求频率（HTTP 429）",
+    "fliggy_desktop_access_denied": "报价页面显示访问受限",
+    "fliggy_desktop_target_closed": "页面或浏览器已关闭",
+    "fliggy_desktop_context_changed": "页面执行环境已变更",
+    "fliggy_desktop_browser_error": "桌面页面操作异常",
+    "fare_details_baggage_rules_error": "读取托运规则时页面操作异常",
+    "popup_ownership_unconfirmed": "托运弹窗所属票档待核实",
+    "rule_control_ambiguous": "托运规则控件匹配到多个元素",
 }
 TICKET_PRICE_LABELS = {"product_round_trip_tax": "列表往返起价",
                        "tongcheng_listed_round_trip_tax": "列表往返含税价",
@@ -121,7 +131,10 @@ class Alerter:
                 ("需另购托运", status["excluded_baggage_purchase_required"]),
             )
             breakdown = "、".join(f"{category} {count} 条" for category, count in counts if count)
-            note = f"（{evidence or outcome}）" if status["status"] not in ("ok", "empty") else ""
+            if status["execution"] == "partial":
+                note = f"（{evidence or ('部分完成' if status['status'] in ('ok', 'error') else outcome)}）"
+            else:
+                note = f"（{evidence or outcome}）" if status["status"] not in ("ok", "empty") else ""
             lines.append(f"- {label} · 已返回 {status['ticket_quotes']} 条{note}，{breakdown}。")
         description = "\n".join(lines)
         self.logger.info("[联合比价] %s\n%s", title, description)

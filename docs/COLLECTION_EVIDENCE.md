@@ -14,6 +14,8 @@ Actions 的 **Summary** 显示采集进程是否正常结束，以及每个平�
 | `coverage` | `scope` 是查询模式，`planned` 是既有上限和运行中选入样本的数量，`actual` 是实际选航班、尝试组合和进入票价面板的进度，`state` 是完成、未完成、未开始或未知，`termination_reasons` 记录造成覆盖缺口的原因。 |
 | `run_id`、`trace_id` | Actions 运行编号加重试编号，以及每次平台查询的关联 ID。一个平台有多个日期时，用状态导出的 `query_key` 区分。 |
 
+联合比价的 `platforms.<平台>.ticket_status` 描述本轮实际取得的价格信息。取得列表价或具体票档时为 `available`，仅取得日历参考价时为 `reference_only`。没有有效报价时，平台明确返回无票才标为 `unavailable`，其他情况为 `no_quote_collected`，具体原因见 `status`、`evidence`。旧版报告曾把仅有日历价记为 `available`，也曾把采集失败且无报价记为 `unavailable`。
+
 有界范围按现有采集逻辑执行。携程选一个去程，最多展开三个返程，每个返程最多检查两个票价。飞猪最多尝试四个去程，每个去程最多两个返程。同程默认最多尝试八个组合，指定组合模式最多一个。各平台原有时限仍适用。覆盖完成表示这个样本已经扫完。样本内仍可有规则待核实，此时 `execution` 可以是 `partial`。旧结果若缺少扫描记录，覆盖显示 `unknown`。
 
 ## 云端排查
