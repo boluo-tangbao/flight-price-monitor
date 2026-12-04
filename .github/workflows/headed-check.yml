@@ -1,0 +1,36 @@
+name: 有头 Chromium 检查
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安装 Chromium 和运行依赖
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+
+      - name: 启动有头 Chromium 并截图
+        run: |
+          xvfb-run -a python - <<'PY'
+          from playwright.sync_api import sync_playwright
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch(channel="chromium", headless=False)
+              page = browser.new_page()
+              page.set_content("<h1>Headed Chromium is running</h1>")
+              page.screenshot(path="headed-check.png")
+              print("Chromium version:", browser.version)
+              browser.close()
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: headed-check
+          path: headed-check.png
