@@ -21,6 +21,10 @@ on:
         type: choice
         options: [persistent, ephemeral]
         default: persistent
+      preview_tongcheng_headed:
+        description: 'Run Chromium with a virtual display (Tongcheng-only preview)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -71,6 +75,7 @@ jobs:
         env:
           COMPARISON: ${{ inputs.preview_comparison == true || vars.FLIGHT_MONITOR_COMPARISON_ENABLED == 'true' }}
           TONGCHENG_PREVIEW_CONTEXT: ${{ inputs.preview_tongcheng_context }}
+          TONGCHENG_PREVIEW_HEADED: ${{ env.PREVIEW_PLATFORM == 'tongcheng' && inputs.preview_tongcheng_headed == true }}
           CTRIP_STORAGE_STATE_B64: ${{ (env.PREVIEW_PLATFORM == 'all' || env.PREVIEW_PLATFORM == 'ctrip') && secrets.CTRIP_STORAGE_STATE_B64 || '' }}
           TONGCHENG_STORAGE_STATE_B64: ${{ (inputs.preview_comparison == true || vars.FLIGHT_MONITOR_COMPARISON_ENABLED == 'true') && (env.PREVIEW_PLATFORM == 'all' || env.PREVIEW_PLATFORM == 'tongcheng') && secrets.TONGCHENG_STORAGE_STATE_B64 || '' }}
           FLIGGY_STORAGE_STATE_B64: ${{ (inputs.preview_comparison == true || vars.FLIGHT_MONITOR_COMPARISON_ENABLED == 'true') && (env.PREVIEW_PLATFORM == 'all' || env.PREVIEW_PLATFORM == 'fliggy') && secrets.FLIGGY_STORAGE_STATE_B64 || '' }}
@@ -79,11 +84,15 @@ jobs:
           if [ "$PREVIEW_PLATFORM" != "all" ]; then
             preview_db="$FLIGHT_MONITOR_EXPORT_DIR/preview-$PREVIEW_PLATFORM.db"
             echo "FLIGHT_MONITOR_PREVIEW_DB=$preview_db" >> "$GITHUB_ENV"
+            preview_python=(python)
             if [ "$PREVIEW_PLATFORM" = "tongcheng" ]; then
               export TONGCHENG_PERSISTENT_PROFILE=true
               if [ "$TONGCHENG_PREVIEW_CONTEXT" = "ephemeral" ]; then export TONGCHENG_PERSISTENT_PROFILE=false; fi
+              if [ "$TONGCHENG_PREVIEW_HEADED" = "true" ]; then
+                preview_python=(xvfb-run -a python)
+              fi
             fi
-            python main.py -c config.monitor.yaml --once --compare --cloud --cloud-platform "$PREVIEW_PLATFORM" --preview-db "$preview_db"
+            "${preview_python[@]}" main.py -c config.monitor.yaml --once --compare --cloud --cloud-platform "$PREVIEW_PLATFORM" --preview-db "$preview_db"
           elif [ "$COMPARISON" = "true" ]; then
             python main.py -c config.monitor.yaml --once --compare --cloud
           else

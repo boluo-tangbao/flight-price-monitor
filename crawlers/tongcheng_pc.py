@@ -110,7 +110,8 @@ class TongchengDesktop(InternationalRoundTrip, BaseCrawler):
         if self.native_context_probe:
             config.update(slider={"auto": False}, stealth=False, browser_channel=channel or "chromium")
         elif self.cloud_storage_state is not None:
-            config.update(slider={"auto": False}, stealth=False, headless=True, browser_channel="chromium")
+            headed = os.environ.get("TONGCHENG_PREVIEW_HEADED") == "true"
+            config.update(slider={"auto": False}, stealth=False, headless=not headed, browser_channel="chromium")
         elif channel:
             config["browser_channel"] = channel
         super().__init__(config, crawler.logger)

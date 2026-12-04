@@ -80,14 +80,30 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(diagnostics["list_network_evidence"][0]["auth_cookie_names_sent"], ["cnUser"])
         self.assertNotIn("private", json.dumps(diagnostics))
 
+    def test_cloud_display_mode_preserves_verification_stop(self):
+        with tempfile.TemporaryDirectory() as root:
+            crawler = SimpleNamespace(config={"headless": True}, user_data_root=root,
+                                      cloud_storage_state={"cookies": [], "origins": []},
+                                      logger=logging.getLogger("display-test"))
+            for mode in ("true", "false"):
+                with self.subTest(mode=mode), patch.dict(os.environ, TONGCHENG_PREVIEW_HEADED=mode):
+                    worker = TongchengDesktop(crawler)
+                    self.assertEqual(worker.headless, mode == "false")
+                    self.assertTrue(worker.stop_on_access)
+                    self.assertFalse(worker.manual_verification)
+
     def test_only_tongcheng_preview_can_select_context_and_uses_isolated_history(self):
         workflow = yaml.load(Path(".github/workflows/monitor.yml").read_text(encoding="utf-8"),
                              Loader=yaml.BaseLoader)
         input_spec = workflow["on"]["workflow_dispatch"]["inputs"]["preview_tongcheng_context"]
         self.assertEqual(input_spec["options"], ["persistent", "ephemeral"])
         self.assertEqual(input_spec["default"], "persistent")
+        headed = workflow["on"]["workflow_dispatch"]["inputs"]["preview_tongcheng_headed"]
+        self.assertEqual((headed["type"], headed["default"]), ("boolean", "false"))
         steps = workflow["jobs"]["monitor"]["steps"]
         run = next(step for step in steps if step.get("id") == "collect")
+        self.assertIn("env.PREVIEW_PLATFORM == 'tongcheng' && inputs.preview_tongcheng_headed == true",
+                      run["env"]["TONGCHENG_PREVIEW_HEADED"])
         self.assertEqual(set(workflow["on"]["workflow_dispatch"]["inputs"]["preview_platform"]["options"]),
                          {"all", "ctrip", "fliggy", "tongcheng"})
         self.assertIn("inputs.preview_comparison == true && inputs.preview_platform || 'all'",
@@ -97,6 +113,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertIn('--cloud-platform "$PREVIEW_PLATFORM"', preview)
         self.assertIn('if [ "$PREVIEW_PLATFORM" = "tongcheng" ]; then', preview)
         self.assertNotIn("TONGCHENG_PERSISTENT_PROFILE", formal)
+        self.assertIn("xvfb-run -a python", preview)
         self.assertTrue(all("inputs.preview_comparison != true" in step["if"] for step in steps
                             if step.get("uses", "").startswith("actions/cache/")))
         cfg = {"output": {"db_path": "data/prices.db"}}
