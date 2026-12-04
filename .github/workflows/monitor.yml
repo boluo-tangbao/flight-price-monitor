@@ -25,6 +25,10 @@ on:
         description: 'Run Chromium with a virtual display (Tongcheng-only preview)'
         type: boolean
         default: false
+      preview_tongcheng_observe:
+        description: 'Observe verification page rendering for up to 8 seconds (Tongcheng-only preview)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -76,6 +80,7 @@ jobs:
           COMPARISON: ${{ inputs.preview_comparison == true || vars.FLIGHT_MONITOR_COMPARISON_ENABLED == 'true' }}
           TONGCHENG_PREVIEW_CONTEXT: ${{ inputs.preview_tongcheng_context }}
           TONGCHENG_PREVIEW_HEADED: ${{ env.PREVIEW_PLATFORM == 'tongcheng' && inputs.preview_tongcheng_headed == true }}
+          TONGCHENG_PREVIEW_OBSERVE: ${{ env.PREVIEW_PLATFORM == 'tongcheng' && inputs.preview_tongcheng_observe == true }}
           CTRIP_STORAGE_STATE_B64: ${{ (env.PREVIEW_PLATFORM == 'all' || env.PREVIEW_PLATFORM == 'ctrip') && secrets.CTRIP_STORAGE_STATE_B64 || '' }}
           TONGCHENG_STORAGE_STATE_B64: ${{ (inputs.preview_comparison == true || vars.FLIGHT_MONITOR_COMPARISON_ENABLED == 'true') && (env.PREVIEW_PLATFORM == 'all' || env.PREVIEW_PLATFORM == 'tongcheng') && secrets.TONGCHENG_STORAGE_STATE_B64 || '' }}
           FLIGGY_STORAGE_STATE_B64: ${{ (inputs.preview_comparison == true || vars.FLIGHT_MONITOR_COMPARISON_ENABLED == 'true') && (env.PREVIEW_PLATFORM == 'all' || env.PREVIEW_PLATFORM == 'fliggy') && secrets.FLIGGY_STORAGE_STATE_B64 || '' }}

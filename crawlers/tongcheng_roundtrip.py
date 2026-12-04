@@ -53,7 +53,7 @@ def cloud_report_diagnostics(diagnostics):
             "unrecognized_list_host_count", "search_document_requests", "detail_stage", "detail_status",
             "browser_config", "list_network_evidence", "network_error_categories", "script_error_categories",
             "navigation_trail", "list_verification_count", "list_verification_outcome",
-            "verification_observations", "verification_outcome")
+            "verification_observations", "verification_outcome", "verification_window")
     return {key: diagnostics[key] for key in keys if key in diagnostics}
 
 

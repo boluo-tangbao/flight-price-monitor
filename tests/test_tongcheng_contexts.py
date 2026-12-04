@@ -248,6 +248,43 @@ class ContextBrowserTests(unittest.TestCase):
             finally:
                 engine.close()
 
+    def test_cloud_preview_passively_observes_late_frame_and_stops(self):
+        from core.collection import FetchFailure
+        from crawlers.tongcheng_roundtrip import cloud_report_diagnostics
+
+        verification = "https://www.ly.com/antispider_v2/as/capshow"
+        with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright, patch.dict(
+                os.environ, TONGCHENG_PREVIEW_OBSERVE="true"), patch(
+                "crawlers.tongcheng_pc.PREVIEW_OBSERVATION_SECONDS", 1):
+            crawler = SimpleNamespace(config={}, user_data_root=root, cloud_storage_state={},
+                                      logger=logging.getLogger("observation-test"))
+            worker = TongchengDesktop(crawler)
+            engine = playwright.chromium.launch(proxy={"server": "http://127.0.0.1:9"})
+            try:
+                context = engine.new_context()
+                context.route("**/*", lambda route: route.fulfill(
+                    content_type="text/html; charset=utf-8", body="<button>安全验证</button>")
+                    if route.request.url == verification else route.abort())
+                page = context.new_page()
+                worker._last_page = page
+                worker._watch_verification_page(page)
+                page.set_content("<body></body>")
+                page.evaluate("""url => setTimeout(() => {
+                    const frame = document.createElement('iframe');
+                    frame.src = url;
+                    document.body.appendChild(frame);
+                }, 150)""", verification)
+                worker.note_list_verification({"host": "www.ly.com", "path": "/antispider_v2/as/capshow"})
+                with self.assertRaises(FetchFailure) as stopped:
+                    worker.check_verification(page)
+                self.assertEqual(stopped.exception.status, "blocked")
+                window = cloud_report_diagnostics(worker.diagnostics)["verification_window"]
+                self.assertEqual(window["result"], "elapsed")
+                for key in ("document_ready_on", "prompt_text_observed_on", "control_observed_on"):
+                    self.assertEqual(window[key], "iframe")
+            finally:
+                engine.close()
+
     def test_verification_hook_observes_a_later_list_without_reloading(self):
         trip = ("SHA", "OSA", "2027-02-15", "2027-02-22")
         search = TongchengDesktop._intl_rt_url(TongchengDesktop, *trip)

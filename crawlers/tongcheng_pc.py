@@ -22,6 +22,7 @@ from .tongcheng_upstream.challenge import (ChallengeContext, ChallengeHandler, C
 
 
 MANUAL_VERIFICATION_SECONDS = 90
+PREVIEW_OBSERVATION_SECONDS = 8
 
 
 class ManualVerification(ChallengeHandler):
@@ -315,6 +316,25 @@ class TongchengDesktop(InternationalRoundTrip, BaseCrawler):
                 and is_list_verification(response.url)):
             self._observe_verification("document", trace.safe_location(response.url), "http_load_failed")
 
+    def _observe_list_prompt(self, page):
+        started = time.monotonic()
+        deadline = started + PREVIEW_OBSERVATION_SECONDS
+        window = {"result": "elapsed", "limit_seconds": PREVIEW_OBSERVATION_SECONDS}
+        self.diagnostics["verification_window"] = window
+        try:
+            while time.monotonic() < deadline:
+                if page.is_closed():
+                    window["result"] = "page_closed"
+                    break
+                self._verification_surfaces(page, deadline)
+                remaining = deadline - time.monotonic()
+                if remaining > 0:
+                    page.wait_for_timeout(min(250, max(1, int(remaining * 1000))))
+        except BrowserError:
+            window["result"] = "observation_interrupted"
+        finally:
+            window["elapsed_ms"] = round((time.monotonic() - started) * 1000)
+
     def _verification_surfaces(self, page, deadline=None):
         targets = [page]
         targets.extend(other for other in self._verification_pages if other != page and not other.is_closed())
@@ -340,6 +360,20 @@ class TongchengDesktop(InternationalRoundTrip, BaseCrawler):
                     body = ""
                 location = trace.safe_location(url)
                 signal = classify_text(body, (parsed.hostname or "") + parsed.path)
+                window = self.diagnostics.get("verification_window")
+                if window is not None:
+                    prompt = classify_text(body, ignore_url=True)
+                    if prompt and prompt.status == "blocked":
+                        window.setdefault("prompt_text_observed_on", surface)
+                    if capshow:
+                        try:
+                            if frame.evaluate("document.readyState") == "complete":
+                                window.setdefault("document_ready_on", surface)
+                            controls = frame.locator("button:visible, input:visible, [role=button]:visible")
+                            if controls.count():
+                                window.setdefault("control_observed_on", surface)
+                        except BrowserError:
+                            self._surface_read_incomplete = True
                 if capshow or (signal and signal.status == "blocked"):
                     category = signal.kind if signal and signal.status == "blocked" else "verification_address"
                     key = (frame, surface, location["host"], location["path"], category)
@@ -377,6 +411,10 @@ class TongchengDesktop(InternationalRoundTrip, BaseCrawler):
         is_list = self.pending_list_verification
         trace.step("list_verification" if is_list else "verification")
         outcome = ChallengeOutcome(detail="stopped")
+        if (is_list and self.cloud_storage_state is not None
+                and os.environ.get("TONGCHENG_PREVIEW_OBSERVE") == "true"
+                and "verification_window" not in self.diagnostics):
+            self._observe_list_prompt(page)
         if self.manual_verification:
             context = ChallengeContext(plat=self.name, surface="pc", page=page,
                                        crawler=self, signal=blocked_signal(marker=VERIFICATION_PATH))
