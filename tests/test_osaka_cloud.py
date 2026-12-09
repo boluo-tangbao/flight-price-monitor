@@ -1,4 +1,5 @@
 import logging
+from datetime import date
 from pathlib import Path
 import unittest
 from unittest.mock import Mock
@@ -7,6 +8,7 @@ from core.models import RoundTripQuote, Route
 from core.baggage import baggage_total
 from core.alerter import Alerter
 from main import build_routes
+from scripts.audit_monitor_schedule import expected_slots
 
 
 class OsakaCloudTests(unittest.TestCase):
@@ -69,7 +71,10 @@ class OsakaCloudTests(unittest.TestCase):
 
     def test_cloud_schedule_is_preserved(self):
         workflow = Path(".github/workflows/monitor.yml").read_text(encoding="utf-8")
-        self.assertIn("25 8,13,19,0 * * *", workflow)
-        self.assertIn("Asia/Shanghai", workflow)
+        schedule = expected_slots(yaml.load(workflow, Loader=yaml.BaseLoader), date(2026, 12, 9))
+        self.assertEqual(
+            [slot.strftime("%H:%M") for slot in schedule.values()],
+            ["00:25", "08:25", "13:25", "19:25"],
+        )
         self.assertIn("FLIGHT_MONITOR_ENABLED", workflow)
         self.assertNotIn("2026-12-01", workflow)
