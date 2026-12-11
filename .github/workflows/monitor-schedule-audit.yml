@@ -23,3 +23,4 @@ jobs:
       - run: python scripts/audit_monitor_schedule.py
         env:
           GH_TOKEN: ${{ github.token }}
+          FLIGHT_MONITOR_SCHEDULER: ${{ vars.FLIGHT_MONITOR_SCHEDULER }}

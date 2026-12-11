@@ -1,5 +1,5 @@
 name: Flight Price Monitor
-run-name: Flight Price Monitor / ${{ github.event.schedule || 'manual' }}
+run-name: Flight Price Monitor / ${{ inputs.schedule_probe && format('probe {0}', inputs.scheduled_for) || inputs.scheduled_for && format('external {0}', inputs.scheduled_for) || github.event.schedule || 'manual' }}
 
 on:
   schedule:
@@ -10,6 +10,13 @@ on:
     - cron: '25 11 * * *'
   workflow_dispatch:
     inputs:
+      scheduled_for:
+        description: 'External scheduler slot in UTC (for example 2026-12-11T00:25:00Z)'
+        type: string
+      schedule_probe:
+        description: 'Validate external scheduling without running the monitor'
+        type: boolean
+        default: false
       preview_comparison:
         description: 'Test comparison once without WeChat or production history'
         type: boolean
@@ -37,13 +44,34 @@ permissions:
   contents: read
 
 concurrency:
-  group: flight-monitor-${{ github.ref }}
+  group: flight-monitor-${{ github.ref }}${{ inputs.schedule_probe && '-probe' || '' }}
   cancel-in-progress: false
 
 jobs:
+  schedule-probe:
+    if: inputs.schedule_probe == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'PyYAML>=6,<7'
+      - run: python -m scripts.validate_monitor_dispatch
+        env:
+          SCHEDULED_FOR: ${{ inputs.scheduled_for }}
+
   monitor:
     environment: ctrip-cloud
-    if: github.event_name == 'workflow_dispatch' || vars.FLIGHT_MONITOR_ENABLED == 'true'
+    if: >-
+      inputs.schedule_probe != true && (
+        (github.event_name == 'schedule' && vars.FLIGHT_MONITOR_ENABLED == 'true' && vars.FLIGHT_MONITOR_SCHEDULER != 'external') ||
+        (github.event_name == 'workflow_dispatch' && (!inputs.scheduled_for || vars.FLIGHT_MONITOR_SCHEDULER == 'external'))
+      )
+    permissions:
+      actions: read
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 16
     env:
@@ -69,6 +97,15 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
+      - name: Validate external schedule and check for duplicate dispatches
+        if: inputs.scheduled_for
+        env:
+          SCHEDULED_FOR: ${{ inputs.scheduled_for }}
+          PREVIEW: ${{ inputs.preview_comparison == true }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m pip install 'PyYAML>=6,<7'
+          python -m scripts.validate_monitor_dispatch --production
       - run: pip install -r requirements-tongcheng-pc.txt
       - run: python -m playwright install chromium --with-deps
       - uses: actions/cache/restore@v4

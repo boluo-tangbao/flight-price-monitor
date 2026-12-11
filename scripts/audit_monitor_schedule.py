@@ -14,6 +14,7 @@ BEIJING = ZoneInfo("Asia/Shanghai")
 MAX_DELAY = timedelta(minutes=90)
 WORKFLOW_FILE = Path(__file__).resolve().parents[1] / ".github/workflows/monitor.yml"
 RUN_TITLE_PREFIX = "Flight Price Monitor / "
+EXTERNAL_TITLE_PREFIX = RUN_TITLE_PREFIX + "external "
 
 
 def expected_slots(workflow, day):
@@ -29,27 +30,42 @@ def expected_slots(workflow, day):
     return dict(sorted(slots.items(), key=lambda slot: slot[1]))
 
 
-def scheduled_runs(day, repository, api_url, token):
-    start = datetime.combine(day, time.min, BEIJING).astimezone(UTC)
-    end = start + timedelta(days=1)
-    period = f"{start.isoformat()}..{(end - timedelta(seconds=1)).isoformat()}"
-    params = urlencode({"event": "schedule", "created": period, "per_page": 100})
+def utc_slot(expected):
+    return expected.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def actions_json(repository, api_url, token, path):
     request = Request(
-        f"{api_url}/repos/{repository}/actions/workflows/monitor.yml/runs?{params}",
+        f"{api_url}/repos/{repository}/actions/{path}",
         headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
     )
     with urlopen(request, timeout=30) as response:
-        report = json.load(response)
+        return json.load(response)
+
+
+def scheduled_runs(day, repository, api_url, token, *, external=False):
+    start = datetime.combine(day, time.min, BEIJING).astimezone(UTC)
+    end = start + timedelta(days=1)
+    period = f"{start.isoformat()}..{(end - timedelta(seconds=1)).isoformat()}"
+    params = urlencode({
+        "event": "workflow_dispatch" if external else "schedule",
+        "created": period,
+        "per_page": 100,
+    })
+    report = actions_json(
+        repository, api_url, token, f"workflows/monitor.yml/runs?{params}",
+    )
     runs = report["workflow_runs"]
     if report["total_count"] > len(runs):
         raise RuntimeError("GitHub returned only part of the requested run history")
     return runs
 
 
-def audit_slots(slots, runs):
+def audit_slots(slots, runs, *, external=False):
     results = []
     for cron, expected in slots.items():
-        matching = [run for run in runs if run["display_title"] == RUN_TITLE_PREFIX + cron]
+        title = EXTERNAL_TITLE_PREFIX + utc_slot(expected) if external else RUN_TITLE_PREFIX + cron
+        matching = [run for run in runs if run["display_title"] == title]
         if not matching:
             results.append((expected, None, "Missing"))
             continue
@@ -74,9 +90,10 @@ def main():
     day = datetime.now(BEIJING).date() - timedelta(days=1)
     workflow = yaml.load(WORKFLOW_FILE.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
     slots = expected_slots(workflow, day)
+    external = os.environ.get("FLIGHT_MONITOR_SCHEDULER") == "external"
     runs = scheduled_runs(day, os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_API_URL"],
-                          os.environ["GH_TOKEN"])
-    results = audit_slots(slots, runs)
+                          os.environ["GH_TOKEN"], external=external)
+    results = audit_slots(slots, runs, external=external)
     lines = [
         f"## Flight monitor schedule audit · {day} (Asia/Shanghai)",
         "",

@@ -11,6 +11,32 @@
 以新排程生效后的第一个完整北京时间自然日作为验收起点。
 该工作流不生成旧泸州北京配置，也不将报价报告公开推到 Pages。
 
+## 用 Cloudflare 定时触发 GitHub Actions
+
+将每天四个时点交给 Cloudflare Worker，Worker 通过 GitHub API 调用 `monitor.yml`。北京时间仍为
+00:25、08:25、13:25、19:25。查价、历史数据库、微信推送以及相应密钥都在 GitHub Actions。
+
+1. 将包含 `scheduled_for` 和 `schedule_probe` 两个新输入的 GitHub 工作流合并到 `main`。
+2. 在 GitHub 创建细粒度令牌，只选择 `flight-price-monitor` 仓库，赋予 **Actions: Read and write** 权限。
+   在已登录 Cloudflare 的终端运行以下命令，第二条会提示输入该令牌。也可通过 Cloudflare 控制台部署
+   `scheduler.mjs`，将 `wrangler.json` 中的三个变量和 UTC Cron 填入 Worker 配置，并将令牌存为 Secret。
+
+   ```powershell
+   npx wrangler deploy --config deploy/cloudflare-scheduler/wrangler.json
+   npx wrangler secret put GITHUB_ACTIONS_TOKEN --config deploy/cloudflare-scheduler/wrangler.json
+   ```
+
+3. 先用默认的 `SCHEDULE_PROBE=true` 观察下一次定时。GitHub Actions 应出现标题含 `probe` 的成功记录。
+   该测试只校验时点。Cloudflare 的日志可用于对照触发时间和 GitHub 运行 ID。
+4. 选在两个时点之间切换。在 GitHub 仓库 **Settings → Secrets and variables → Actions → Variables**
+   中设置 `FLIGHT_MONITOR_SCHEDULER=external`。将 Worker 的 `SCHEDULE_PROBE` 设置为 `false` 并重新部署。
+   用 Wrangler 管理时修改 `wrangler.json` 后重新部署。`FLIGHT_MONITOR_ENABLED=true` 仍是正式采集的开关。
+5. 以切换后的第一个完整北京时间自然日为准，对照四个 `external` 运行标题和各自的 `Server酱 推送成功`
+   日志。每日审计会按外部时点核对工作流记录。外部运行最多允许迟到 90 分钟再开始校验，同一时段已有采集开始时，
+   后续同名请求会被拒绝。GitHub 仍需分配执行器，推送时间还包含当轮查价耗时。
+
+若需切回，先把 Worker 的 `SCHEDULE_PROBE` 改回 `true`，再删除仓库变量 `FLIGHT_MONITOR_SCHEDULER`。
+
 当前状态：配置、条件判定和验收流程已实现，**不代表正式监控已启用**。
 只有仓库变量 `FLIGHT_MONITOR_ENABLED=true` 才启动正式采集；应在云端取价与行李证据均通过后设置。
 请勿在尚未补齐下述数据链路时开启。

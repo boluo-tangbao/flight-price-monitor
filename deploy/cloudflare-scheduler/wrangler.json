@@ -1,0 +1,14 @@
+{
+  "name": "flight-monitor-scheduler",
+  "main": "scheduler.mjs",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["25 0,5,11,16 * * *"] },
+  "vars": {
+    "GITHUB_REPOSITORY": "boluo-tangbao/flight-price-monitor",
+    "GITHUB_REF": "main",
+    "SCHEDULE_PROBE": "true"
+  }
+}
