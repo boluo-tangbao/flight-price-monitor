@@ -89,11 +89,11 @@ def _attach_trace(result, trace, platform, origin, destination, depart, back):
 
 
 def session_failure(platform, origin, destination, depart, back, evidence, run_id=None,
-                    session_event=None):
+                    session_event=None, *, scope=None):
     result = FetchResult("login_required", evidence=evidence)
     try:
         trace = CollectionTrace(run_id)
-        trace.scope = "round_trip_query" if back else "one_way_query"
+        trace.scope = scope or ("round_trip_query" if back else "one_way_query")
         trace.limits = {"searches": 1}
         if session_event:
             trace.events.append(session_event)
@@ -124,18 +124,12 @@ class _Signals(logging.Handler):
             self.statuses.append("error")
 
 
-def _fetch(crawler, fc, tc, date, return_date=""):
+def _fetch(crawler, fetch_prices):
     start = time.monotonic()
     signals = _Signals()
     crawler.logger.addHandler(signals)
     try:
-        if return_date:
-            method = getattr(crawler, "fetch_round_trip", None)
-            if method is None:
-                return FetchResult("unsupported", evidence="round_trip_not_implemented")
-            prices = method(fc, tc, date, return_date)
-        else:
-            prices = crawler.fetch(fc, tc, [date])
+        prices = fetch_prices()
         if prices:
             return FetchResult("ok", prices)
         status = next((s for s in ("timeout", "blocked", "error")
@@ -153,17 +147,38 @@ def _fetch(crawler, fc, tc, date, return_date=""):
 
 
 def collect(crawler, fc, tc, date, return_date="", *, run_id=None, session_event=None):
+    def fetch_prices():
+        if not return_date:
+            return crawler.fetch(fc, tc, [date])
+        method = getattr(crawler, "fetch_round_trip", None)
+        if method is None:
+            raise FetchFailure("unsupported", "round_trip_not_implemented")
+        return method(fc, tc, date, return_date)
+
     if not return_date and run_id is None:
-        return _fetch(crawler, fc, tc, date, return_date)
+        return _fetch(crawler, fetch_prices)
+    return _collect_traced(crawler, fetch_prices, (fc, tc, date, return_date), run_id, session_event)
+
+
+def collect_multi_city(crawler, segments, *, checked_baggage=False, hints=(), run_id=None, session_event=None):
+    query = segments[0].origin, segments[-1].destination, segments[0].date, ""
+    options = {"checked_baggage": True} if checked_baggage else {}
+    if hints:
+        options["hints"] = hints
+    return _collect_traced(crawler, lambda: crawler.fetch_multi_city(segments, **options), query, run_id,
+                           session_event)
+
+
+def _collect_traced(crawler, fetch_prices, query, run_id, session_event):
     try:
         trace = CollectionTrace(run_id)
     except Exception:
-        return _fetch(crawler, fc, tc, date, return_date)
+        return _fetch(crawler, fetch_prices)
     if session_event:
         trace.events.append(session_event)
     token = ACTIVE.set(trace)
     try:
-        result = _fetch(crawler, fc, tc, date, return_date)
-        return _attach_trace(result, trace, getattr(crawler, "name", ""), fc, tc, date, return_date)
+        result = _fetch(crawler, fetch_prices)
+        return _attach_trace(result, trace, getattr(crawler, "name", ""), *query)
     finally:
         ACTIVE.reset(token)

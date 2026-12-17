@@ -56,7 +56,7 @@ def main():
                         help="Show pending-baggage subsets and detailed fare collection records")
     args = parser.parse_args()
     cfg = load_config(args.config)
-    routes = build_routes(cfg)
+    routes = [route for route in build_routes(cfg) if not route.segments]
     try:
         if not args.fliggy_login:
             validate_comparison_route(routes)

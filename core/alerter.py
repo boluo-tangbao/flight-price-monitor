@@ -5,7 +5,9 @@ from typing import List, Optional
 
 from .airlines import round_trip_flights_label
 from .baggage import baggage_total, checked_baggage_labels, lowest_round_trip_options
+from .flight_ranking import TOP_FARES, departure_preference
 from .models import FlightPrice, Route
+from .multi_city import alert_key, itinerary_label
 
 
 PLATFORM_NAMES = {"ctrip": "携程", "tongcheng": "同程", "fliggy": "飞猪",
@@ -46,6 +48,50 @@ def _checked_baggage_line(quote):
 
 
 class Alerter:
+    def report_multi_city_fares(self, route, ranked):
+        if not ranked:
+            self.logger.info("[多程托运] 本轮暂无各段均含免费托运的已核实方案")
+            return
+        lines = []
+        for index, quote in enumerate(ranked, 1):
+            legs = " / ".join(f"{leg.flight_no} {leg.depart_time}–{leg.arrive_time}，{rule['rule']}"
+                              for leg, rule in zip(quote.legs, quote.checked_baggage))
+            lines.append(f"{index}. ¥{quote.price:,.2f} · {legs}")
+        title = f"携程多程含各段托运 ¥{ranked[0].price:,.2f}"
+        self.logger.info("[多程托运] %s\n%s", itinerary_label(route.segments), "\n".join(lines))
+        self._notify_multi_city(route, ranked[0], title, lines)
+
+    def check_multi_city(self, route, quote):
+        self.logger.info("[多程含税价] 携程 %s ¥%.2f，托运待核实", itinerary_label(route.segments),
+                         quote.price)
+        if route.checked_baggage_required or not self.notifier or route.alert_threshold <= 0:
+            return
+        lines = [f"- {s.date} {s.origin}→{s.destination} · {leg.airline} {leg.flight_no}"
+                 f" · {leg.depart_time}–{leg.arrive_time}"
+                 for s, leg in zip(route.segments, quote.legs)]
+        lines += ["", "1 成人经济舱，托运待核实。"]
+        self._notify_multi_city(route, quote, f"携程多程含税价 ¥{quote.price:,.2f}", lines)
+
+    def _notify_multi_city(self, route, quote, title, lines):
+        if not self.notifier or route.alert_threshold <= 0:
+            return
+        key = alert_key(quote.platform, route.segments)
+        if route.checked_baggage_required:
+            key += ":checked_baggage"
+        if quote.price > route.alert_threshold:
+            if self.storage:
+                self.storage.clear_alert_state(key)
+            return
+        last = self.storage.get_alert_state(key) if self.storage else None
+        should_push, _ = self._should_push(quote.price, last)
+        if not should_push:
+            return
+        description = [itinerary_label(route.segments), "", *lines, "",
+                       f"预算 ¥{route.alert_threshold:,.2f}。",
+                       f"[在携程查看整单]({quote.source_url})"]
+        if self.notifier.send(title, "\n".join(description)) and self.storage:
+            self.storage.set_alert_state(key, quote.price)
+
     def report_joint_round_trip(self, route, report):
         itinerary = report["itinerary"]
         ranked = report["ranked_verified"]
@@ -62,21 +108,15 @@ class Alerter:
         ]
         if not ranked:
             lines.append("本轮暂无两程托运均已核实的报价。")
-        cutoff = ranked[min(len(ranked), 5) - 1]["total_with_baggage_cny"] if ranked else None
-        previous_total = None
-        for index, row in enumerate(ranked, 1):
+        cutoff = ranked[min(len(ranked), TOP_FARES) - 1]["total_with_baggage_cny"] if ranked else None
+        for index, row in enumerate(ranked[:TOP_FARES], 1):
             total = row["total_with_baggage_cny"]
-            if total > cutoff:
-                break
-            if total != previous_total:
-                rank = index
-            previous_total = total
             platform = PLATFORM_NAMES.get(row["platform"], row["platform"])
-            outbound = f"{row['outbound_airline'] or '航司待确认'} {row['flight_no']}"
-            inbound = f"{row['return_airline'] or '航司待确认'} {row['return_flight_no']}"
+            outbound = f"{row['outbound_airline'] or '航司待确认'} {row['flight_no']} {row.get('depart_time', '')}".strip()
+            inbound = f"{row['return_airline'] or '航司待确认'} {row['return_flight_no']} {row.get('return_depart_time', '')}".strip()
             legs = row["checked_baggage"]
             view = f" · [查看报价]({row['source_url']})" if row["source_url"] else ""
-            lines.append(f"- 第 {rank} 名 · {platform} · {outbound} / {inbound} · ¥{total:,.2f}"
+            lines.append(f"- 第 {index} 名 · {platform} · {outbound} / {inbound} · ¥{total:,.2f}"
                          f" · 去程托运 {legs['outbound']} / 回程托运 {legs['inbound']}{view}")
 
         lines.extend(["", "**原始票价 · 按平台报出的往返票价排序**"])
@@ -95,7 +135,7 @@ class Alerter:
                          f" · {baggage}{view}")
 
         pending = [row for row in report["pending_baggage"]
-                   if len(ranked) < 5 or row["ticket_price_cny"] <= cutoff]
+                   if len(ranked) < TOP_FARES or row["ticket_price_cny"] <= cutoff]
         if pending:
             lowest = pending[0]
             platform = PLATFORM_NAMES.get(lowest["platform"], lowest["platform"])
@@ -233,7 +273,7 @@ class Alerter:
         for p in prices:
             by_date.setdefault(p.depart_date, []).append(p)
         for date, lst in sorted(by_date.items()):
-            lst = sorted(lst, key=lambda x: x.price)
+            lst = sorted(lst, key=lambda x: (x.price, departure_preference(x.depart_time)))
             best = lst[0]
             line = " | ".join(f"{p.platform}: ¥{p.price:.0f}" for p in lst)
             self.logger.info(
@@ -248,7 +288,8 @@ class Alerter:
         best_by_date = {}
         for p in prices:
             cur = best_by_date.get(p.depart_date)
-            if cur is None or p.price < cur.price:
+            if cur is None or (p.price, departure_preference(p.depart_time)) < (
+                    cur.price, departure_preference(cur.depart_time)):
                 best_by_date[p.depart_date] = p
         ordered = sorted(best_by_date.items(), key=lambda kv: kv[1].price)
         if not ordered:
@@ -266,7 +307,8 @@ class Alerter:
         best_by_date = {}
         for p in prices:
             cur = best_by_date.get(p.depart_date)
-            if cur is None or p.price < cur.price:
+            if cur is None or (p.price, departure_preference(p.depart_time)) < (
+                    cur.price, departure_preference(cur.depart_time)):
                 best_by_date[p.depart_date] = p
 
         for date, bp in sorted(best_by_date.items()):

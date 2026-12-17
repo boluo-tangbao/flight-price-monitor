@@ -1,10 +1,13 @@
 """Durable per-query health and batched, quiet-hours-aware ServerChan alerts."""
 import json
 import time
+from dataclasses import asdict
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from .collection import result_summary
+from .models import MultiCityLeg
+from .multi_city import multi_city_query_parts, ranked_multi_city_fares
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS collection_runs (
@@ -20,6 +23,15 @@ CREATE TABLE IF NOT EXISTS round_trip_quotes (
  to_city TEXT NOT NULL, depart_date TEXT NOT NULL, return_date TEXT NOT NULL,
  price REAL NOT NULL, currency TEXT NOT NULL, price_basis TEXT NOT NULL,
  source_url TEXT NOT NULL, fetched_at TEXT NOT NULL, extra TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS multi_city_quotes (
+ id INTEGER PRIMARY KEY, run_id TEXT, query_key TEXT NOT NULL, platform TEXT NOT NULL,
+ segments TEXT NOT NULL, legs TEXT NOT NULL, price REAL NOT NULL, currency TEXT NOT NULL,
+ price_basis TEXT NOT NULL, source_url TEXT NOT NULL, fetched_at TEXT NOT NULL,
+ UNIQUE(run_id, query_key));
+CREATE TABLE IF NOT EXISTS multi_city_rankings (
+ run_id TEXT, query_key TEXT NOT NULL, ranked_fares TEXT NOT NULL,
+ UNIQUE(run_id, query_key));
+CREATE INDEX IF NOT EXISTS idx_multi_city_ranking_query ON multi_city_rankings(query_key);
 CREATE TABLE IF NOT EXISTS collection_run_details (
  collection_id INTEGER PRIMARY KEY, run_id TEXT, summary TEXT NOT NULL, diagnostics TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS collection_run_details_run ON collection_run_details(run_id);
@@ -44,10 +56,27 @@ class HealthMonitor:
         with storage._conn() as c:
             c.executescript(SCHEMA)
 
+    def multi_city_hints(self, route):
+        if len(route.segments) != 2:
+            return ()
+        key = json.dumps(multi_city_query_parts("ctrip", route), ensure_ascii=False, separators=(",", ":"))
+        with self.storage._conn() as c:
+            row = c.execute("SELECT ranked_fares FROM multi_city_rankings WHERE query_key=? "
+                            "ORDER BY rowid DESC LIMIT 1", (key,)).fetchone()
+        if row is None:
+            return ()
+        try:
+            return tuple(tuple(MultiCityLeg(**leg) for leg in fare["legs"])
+                         for fare in json.loads(row[0]) if len(fare["legs"]) == 2)
+        except (TypeError, ValueError, KeyError):
+            return ()
+
     def record(self, platform, route, date, ret, result, elapsed_ms=0, now=None, *, run_id=None):
         now = time.time() if now is None else now
-        key = json.dumps([platform, route.from_code, route.to_code, date, ret],
-                         ensure_ascii=False, separators=(",", ":"))
+        parts = (multi_city_query_parts(platform, route) if route.segments
+                 else [platform, route.from_code, route.to_code, date, ret])
+        key = json.dumps(parts, ensure_ascii=False, separators=(",", ":"))
+        run_id = run_id or result.diagnostics.get("run_id")
         self.active_queries.add(key)
         with self.storage._conn() as c:
             old = c.execute("SELECT * FROM collection_health WHERE query_key=?", (key,)).fetchone()
@@ -62,8 +91,29 @@ class HealthMonitor:
                 "INSERT INTO collection_runs VALUES(NULL,?,?,?,?,?,?)",
                 (key, result.status, now, elapsed_ms, len(result.prices), result.evidence)).lastrowid
             summary = result_summary(result, platform, route.from_code, route.to_code, date, ret)
+            if route.segments:
+                summary["data"]["multi_city_quotes"] = len(result.prices)
+                ranked = ranked_multi_city_fares(result.prices)
+                summary["data"]["multi_city_baggage_options"] = len(ranked)
+                if ranked:
+                    c.execute(
+                        "INSERT INTO multi_city_rankings (run_id,query_key,ranked_fares) VALUES(?,?,?) "
+                        "ON CONFLICT(run_id,query_key) DO UPDATE SET ranked_fares=excluded.ranked_fares",
+                        (run_id, key, json.dumps([asdict(quote) for quote in ranked], ensure_ascii=False)),
+                    )
+                for quote in result.prices[:1]:
+                    c.execute(
+                        "INSERT INTO multi_city_quotes "
+                        "(run_id,query_key,platform,segments,legs,price,currency,price_basis,source_url,fetched_at) "
+                        "VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(run_id,query_key) DO UPDATE SET "
+                        "legs=excluded.legs,price=excluded.price,price_basis=excluded.price_basis,"
+                        "source_url=excluded.source_url,fetched_at=excluded.fetched_at",
+                        (run_id, key, quote.platform, json.dumps(parts[-1]),
+                         json.dumps([asdict(leg) for leg in quote.legs], ensure_ascii=False),
+                         quote.price, quote.currency, quote.price_basis, quote.source_url, quote.fetched_at),
+                    )
             c.execute("INSERT INTO collection_run_details VALUES(?,?,?,?)",
-                      (collection_id, run_id or result.diagnostics.get("run_id"),
+                      (collection_id, run_id,
                        json.dumps(summary, ensure_ascii=False),
                        json.dumps(result.diagnostics, ensure_ascii=False)))
             c.execute("INSERT INTO collection_health(query_key,status,checked_at,last_success,consecutive_failures) "

@@ -13,6 +13,7 @@ CITY_ALIASES = {
     "OSA": {"大阪", "关西", "伊丹", "KIX", "ITM"},
     "TYO": {"东京", "成田", "羽田", "NRT", "HND"},
     "BJS": {"北京", "首都", "大兴", "PEK", "PKX"},
+    "FUK": {"福冈"},
 }
 LEGS = {"去程": "outbound", "返程": "inbound", "回程": "inbound"}
 ROUTE_SEPARATOR = re.compile(r"<[-—–]+|[←↔⇄⇌]|[-—–]+>?|→|至")
@@ -210,6 +211,33 @@ def _table_rules(rows, origin, destination):
             if values and (leg := direction(heading, origin, destination)):
                 scoped.setdefault(leg, []).extend(values)
     return resolve(scoped)
+
+
+def read_multi_city_rules(popup, segments):
+    def read():
+        root = popup.current()
+        if not root or root["too_large"]:
+            return None
+        table = popup.locate(root).evaluate(_TABLE, timeout=popup.wait.timeout())
+        matched = {}
+        for headings, lines in table["rows"]:
+            for heading in headings.splitlines():
+                parts = ROUTE_SEPARATOR.split(unicodedata.normalize("NFKC", heading).strip())
+                if len(parts) != 2:
+                    continue
+                candidates = [index for index, segment in enumerate(segments)
+                              if _matches_city(parts[0], segment.origin)
+                              and _matches_city(parts[1], segment.destination)]
+                if len(candidates) == 1 and (values := _checked_lines(lines)):
+                    matched.setdefault(candidates[0], []).extend(values)
+        rules, _ = resolve(matched)
+        current = popup.current()
+        if len(rules) == len(segments) and current and (
+                current["key"], current["revision"]) == (root["key"], root["revision"]):
+            return tuple(rules[index] for index in range(len(segments)))
+        return None
+
+    return popup.wait.until(read, RULE_SECONDS)
 
 
 def _read_tabs(popup, tabs, origin, destination, legs):

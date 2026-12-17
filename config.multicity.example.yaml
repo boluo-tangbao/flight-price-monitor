@@ -1,0 +1,22 @@
+# 日期和预算为示例。使用携程 PC 会话，手动启用后才运行。
+routes:
+  - trip_type: multi_city
+    segments:
+      - {from: SHA, to: OSA, date: "2027-02-15"}
+      - {from: TYO, to: SHA, date: "2027-02-22"}
+    alert_threshold: 2800
+    checked_baggage_required: true
+platforms: [ctrip]
+schedule:
+  interval_minutes: 480
+  run_on_start: true
+crawler:
+  headless: false
+  timeout_seconds: 35
+  user_data_dir: user_data
+output:
+  db_path: data/prices.db
+  log_path: logs/monitor.log
+notifier:
+  serverchan:
+    enabled: false

@@ -31,7 +31,7 @@ def main():
     if args.wait_for_verification and not args.headed:
         ap.error("--wait-for-verification requires --headed")
     config = load_config(args.config)
-    route, = build_routes(config)
+    route, = [route for route in build_routes(config) if not route.segments]
     depart, = route.dates
     back, = route.return_dates
     today = datetime.now(ZoneInfo("Asia/Shanghai")).date()

@@ -10,6 +10,7 @@ from playwright.sync_api import Error as BrowserError, TimeoutError as BrowserTi
 from core import collection_trace as trace
 from core.baggage import baggage_total
 from core.collection import FetchFailure
+from core.flight_ranking import departure_preference, first_listed_departure
 from .ctrip_baggage import included_baggage, read_rules
 from .fare_popups import DetailWait, FarePopup, FARE_RULE_SECONDS, fare_control_issue
 
@@ -51,8 +52,8 @@ def _flight_cards(page, action):
         if number and price and "往返含税价" in text:
             control = _card(page, number[1]).filter(has=buttons).locator(buttons)
             if control.count() == 1 and control.is_visible() and _card(page, number[1]).count() == 1:
-                options.append((float(price[1].replace(",", "")), number[1]))
-    return sorted(options)
+                options.append((float(price[1].replace(",", "")), number[1], first_listed_departure(text)))
+    return sorted(options, key=lambda option: (option[0], departure_preference(option[2]), option[1]))
 
 
 def _fare_rows(page, inbound):
@@ -137,13 +138,13 @@ def _rule_control(rows, fare_text, price, allow_refresh, wait):
     return control, current[owner]
 
 
-def _quote(original, inbound, price, fare_text, legs):
+def _quote(original, inbound, price, fare_text, legs, return_depart_time):
     offer = {"itinerary_confirmed": True, "tax_inclusive_ticket_confirmed": True, **legs}
     if fare_text.strip().startswith("经济舱"):
         offer["cabin"] = "economy"
     if inline := INLINE_CHECKED.search(fare_text):
         offer["fare_rule"] = inline[0]
-    quote = replace(original, price=price, return_flight_no=inbound,
+    quote = replace(original, price=price, return_flight_no=inbound, return_depart_time=return_depart_time,
                     price_basis="selected_round_trip_tax", baggage_offer=offer)
     return replace(quote, extra=json.dumps({
         "return_flight_no": inbound, "baggage_offer": offer,
@@ -207,7 +208,7 @@ def read_details(page, fallback, check_access, diagnostics):
             if not outgoing:
                 raise missing("outbound_card_not_found")
             trace.plan_count("outbounds_targeted", 1)
-            _, outbound = outgoing[0]
+            _, outbound, _ = outgoing[0]
             trace.note(flight_no=outbound)
             original = next((q for q in fallback if q.flight_no == outbound), None)
             if original is None:
@@ -224,10 +225,10 @@ def read_details(page, fallback, check_access, diagnostics):
             raise missing("return_cards_not_found")
         trace.count("outbounds_selected")
         trace.plan_count("pairs_targeted", min(len(returns), RETURN_LIMIT))
-        return_estimates = [replace(original, price=price, return_flight_no=inbound,
+        return_estimates = [replace(original, price=price, return_flight_no=inbound, return_depart_time=clock,
                                     extra=json.dumps({"return_flight_no": inbound}))
-                            for price, inbound in returns[:RETURN_LIMIT]]
-        for _, inbound in returns[:RETURN_LIMIT]:
+                            for price, inbound, clock in returns[:RETURN_LIMIT]]
+        for _, inbound, clock in returns[:RETURN_LIMIT]:
             pair = {"flight_no": outbound, "return_flight_no": inbound}
             stage = "expand_return"
             trace.step("expand_fares", **pair)
@@ -312,7 +313,7 @@ def read_details(page, fallback, check_access, diagnostics):
                 finally:
                     trace.baggage_observation(legs)
                     trace.count("fares_scanned")
-                    confirmed.append(_quote(original, inbound, price, observed_text, legs))
+                    confirmed.append(_quote(original, inbound, price, observed_text, legs, clock))
         if wait.remaining_ms():
             trace.complete()
         else:

@@ -60,3 +60,10 @@ https://github.com/dengmeiluan/ticket-monitoring/blob/658ae9c9d50f8af656208fd972
 
 The adapter validates both requested dates, separates calendar prices from
 verified fare details, and reports access refusals directly.
+
+The PC multi-city URL and combination-card layout in `crawlers/ctrip_multi_city.py`
+are adapted from `dengmeiluan/ticket-monitoring` under Apache-2.0.
+Source: https://github.com/dengmeiluan/ticket-monitoring/blob/main/crawlers/ctrip_multicity.py
+
+Changes: uses the local desktop preflight, validates the search context and
+segment dates, and passes the explicit whole-itinerary total to local monitoring.

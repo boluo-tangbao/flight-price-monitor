@@ -9,6 +9,11 @@ routes:
     return_dates: ["2027-02-22"]
     alert_threshold: 2800
     checked_baggage_required: true
+  - trip_type: multi_city
+    segments:
+      - {from: SHA, to: OSA, date: "2027-02-16"}
+      - {from: FUK, to: SHA, date: "2027-02-23"}
+    checked_baggage_required: true
 platforms: [ctrip]
 comparison:
   # Shared by scripts/compare_round_trip.py and main.py --compare.

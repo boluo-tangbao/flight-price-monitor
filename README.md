@@ -4,6 +4,12 @@
 接入范围、配置、验证与限制见 [接入说明](docs/ROUNDTRIP_HEALTH.md)。
 `config.roundtrip.example.yaml` 为独立示例，现有配置不会被自动替换。
 
+携程 PC 多程整单使用 [独立配置示例](config.multicity.example.yaml)。在每段填写城市三字码和出发日期，支持两段开口程。上游只有两段整单已实测出价。配置可填 2–4 段，三四段在携程未展示组合卡时记为报价待核实。
+
+用 `python main.py -c config.multicity.example.yaml --once` 单次采集。携程桌面会话可通过 `--login ctrip-pc` 保存。每次采集先通过 PC 首页访问及会话就绪检查，再读取多程结果页。两段多程可用 `checked_baggage_required: true` 展开具体票档，查看两段都含免费托运的前三个已核实组合。可用 `python -m scripts.collection_status` 查看报价。
+
+同价时按当地起飞时间排序。10:00（含）到 18:00（不含）优先，其次为 10:00 前，再其次为 18:00 起。多段行程先比较最差的一段，再比较其余航段。
+
 <div align="center">
 
 **自动监控携程 / 飞猪 / 去哪儿 / 同程 / 途牛，每天多轮比价，降价微信提醒。**

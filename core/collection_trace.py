@@ -59,6 +59,8 @@ def safe_location(url):
         path = "other"
     elif host == "flights.ctrip.com" and re.fullmatch(r"/online/list/round-[a-z]{3}-[a-z]{3}", path):
         path = "round_trip_search"
+    elif host == "flights.ctrip.com" and re.fullmatch(r"/online/list/multi-(?:[a-z]{3}-){3,7}[a-z]{3}", path):
+        path = "multi_city_search"
     elif path not in PATHS:
         path = "other"
     return {"host": host, "path": path}
@@ -70,7 +72,7 @@ def safe_public_url(url):
         if location["host"] == "other_or_blank":
             return ""
         path = location["path"]
-        if path == "round_trip_search":
+        if path in ("round_trip_search", "multi_city_search"):
             path = urlsplit(url).path
         return f"https://{location['host']}{path if path.startswith('/') else '/'}"
     except (ValueError, TypeError, AttributeError):
@@ -222,6 +224,11 @@ def plan(trace, scope, **limits):
 @_observe
 def count(trace, unit, amount=1):
     trace.actual[unit] = trace.actual.get(unit, 0) + amount
+
+
+@_observe
+def milestone(trace, unit):
+    trace.actual.setdefault(unit, trace.elapsed())
 
 
 @_observe

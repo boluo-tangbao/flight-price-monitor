@@ -2,6 +2,8 @@
 import math
 import re
 
+from .flight_ranking import TOP_FARES, itinerary_time_key
+
 
 _NO_FREE_BAGGAGE = re.compile(r"(?:无免费|不含免费)(?:托运(?:行李(?:额度|额)?)?|行李额)[。.]?")
 
@@ -80,11 +82,20 @@ def baggage_total(quote):
     return total
 
 
-def lowest_round_trip_options(quotes, limit=3):
+def multi_city_baggage_verified(quote):
+    return (quote.price_basis == "selected_multicity_tax"
+            and bool(quote.legs) and len(quote.legs) == len(quote.checked_baggage)
+            and all(not _no_free_baggage(rule) and (allowance := _confirmed_allowance(rule))
+                    and allowance[2] == 0 for rule in quote.checked_baggage))
+
+
+def lowest_round_trip_options(quotes, limit=TOP_FARES):
     """Compare verified totals. Preserve unknown fares as labelled lower bounds."""
     priced = [(q, baggage_total(q)) for q in quotes]
-    ranked = sorted(priced, key=lambda row: (row[1] is None,
-                                            row[1] if row[1] is not None else row[0].price))
+    ranked = sorted(priced, key=lambda row: (
+        row[1] is None, row[1] if row[1] is not None else row[0].price,
+        itinerary_time_key(row[0].depart_time, row[0].return_depart_time),
+    ))
     seen = set()
     options = []
     for quote, total in ranked:

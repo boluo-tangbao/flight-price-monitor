@@ -1,4 +1,4 @@
-"""Read-only private status/RT quote export; never publish sessions or logs."""
+"""Read-only private status and itinerary quote export."""
 import argparse
 from contextlib import closing
 import json
@@ -78,6 +78,26 @@ def read_status(db, stale_hours=24, run_id=None):
             ):
                 status["round_trip_quotes"].append(
                     dict(row, source_url=safe_public_url(row["source_url"]), extra="{}"))
+        if "multi_city_quotes" in tables:
+            sql = "SELECT q.*, '[]' AS ranked_fares FROM multi_city_quotes q"
+            if "multi_city_rankings" in tables:
+                sql = ("SELECT q.*, COALESCE(r.ranked_fares, '[]') AS ranked_fares FROM multi_city_quotes q "
+                       "LEFT JOIN multi_city_rankings r ON r.run_id=q.run_id AND r.query_key=q.query_key")
+            args = ()
+            if run_id is not None:
+                sql += " WHERE q.run_id=?"
+                args = (run_id,)
+            quotes = []
+            for record in c.execute(sql + " ORDER BY q.id DESC LIMIT 100", args):
+                row = dict(record)
+                url = safe_public_url(row["source_url"]) if run_id is not None else row["source_url"]
+                ranked = json.loads(row.pop("ranked_fares"))
+                if run_id is not None:
+                    ranked = [dict(fare, source_url=safe_public_url(fare["source_url"])) for fare in ranked]
+                quotes.append(dict(row, segments=json.loads(row["segments"]),
+                                   legs=json.loads(row["legs"]), ranked_with_checked_baggage=ranked, source_url=url))
+            if quotes:
+                status["multi_city_quotes"] = quotes
         for row in status["health"]:
             row["stale"] = time.time() - row["checked_at"] > stale_hours * 3600
     return status, evidence
@@ -96,16 +116,50 @@ def actions_summary(status, process_outcome):
         "| --- | --- | --- | --- | ---: | ---: | --- |",
     ]
     for record in records:
-        platform, origin, destination, depart, back = json.loads(record["query_key"])
+        platform, origin, destination, depart, back, *multi_city = json.loads(record["query_key"])
         data, coverage = record["data"], record["coverage"]
         label = EXECUTION_LABELS[record["execution"]]
         coverage_label = {"complete": "有界扫描完成", "incomplete": "未完成",
                           "not_started": "未开始", "unknown": "未知"}[coverage["state"]]
+        if multi_city:
+            itinerary = " / ".join(f"{fc}–{tc} {day}" for fc, tc, day in multi_city[0])
+            lines.append(f"| {platform} | {itinerary} | {label} | `{record['status']}` | "
+                         f"整单报价 {data.get('multi_city_quotes', 0)} | "
+                         f"各段托运已核实 {data.get('multi_city_baggage_options', 0)} | {coverage_label} |")
+            continue
         lines.append(
             f"| {platform} | {origin}–{destination} {depart} {back} | {label} | `{record['status']}` | "
             f"{data['list_quotes']} / {data['specific_fares']} / {data['calendar_references']} | "
             f"{data['both_legs_verified']} / {data['baggage_unverified']} / {data['baggage_purchase_required']} | "
             f"{coverage_label} |")
+    latest_by_query = {record["query_key"]: record for record in records}
+    for quote in status.get("multi_city_quotes", []):
+        segments = quote["segments"]
+        itinerary = " / ".join(f"{fc}–{tc} {day}" for fc, tc, day in segments)
+        lines += ["", f"### {itinerary} · 各段含免费托运"]
+        record = latest_by_query.get(quote["query_key"], {})
+        coverage = record.get("coverage") or {}
+        actual = coverage.get("actual") or {}
+        if "outbounds_discovered" in actual:
+            lines += ["", f"发现 {actual['outbounds_discovered']} 个去程候选，"
+                      f"展开 {actual.get('pairs_scanned', 0)} 个航班组合。"]
+        if "elapsed_ms" in record:
+            times = [f"采集 {record['elapsed_ms'] / 1000:.1f} 秒"]
+            if "first_verified_offer_ms" in actual:
+                times.append(f"首条核实用时 {actual['first_verified_offer_ms'] / 1000:.1f} 秒")
+            if "three_verified_offers_ms" in actual:
+                times.append(f"前三条首次齐备用时 {actual['three_verified_offers_ms'] / 1000:.1f} 秒")
+            lines += ["", "，".join(times) + "。"]
+        ranked = quote["ranked_with_checked_baggage"]
+        if not ranked:
+            lines += ["", "本轮暂无各段托运均已核实的可列方案。"]
+            continue
+        lines += ["", "| 名次 | 整单含税价 | 航班、当地时刻及托运额 |",
+                  "| ---: | ---: | --- |"]
+        for index, fare in enumerate(ranked, 1):
+            details = " / ".join(f"{leg['flight_no']} {leg['depart_time']}–{leg['arrive_time']} · {rule['rule']}"
+                                 for leg, rule in zip(fare["legs"], fare["checked_baggage"]))
+            lines.append(f"| {index} | ¥{fare['price']:,.2f} | {details} |")
     lines += ["", "两程规则已读包含明确无免费托运的票档。需加购单独计数，可与前两项重叠。"
               "日历价仅供日期参考。含两程免费托运的已核实票档见 `comparison.json` 的 `ranked_verified`。",
               "", "阶段、原始原因与覆盖明细见 `collection-status.json` 和 `collection-evidence.json`。", ""]

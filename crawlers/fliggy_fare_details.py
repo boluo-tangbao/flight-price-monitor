@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 from playwright.sync_api import Error as BrowserError, TimeoutError as BrowserTimeout
 
 from core.collection import FetchFailure
+from core.flight_ranking import departure_preference, first_listed_departure
 from core.models import RoundTripQuote
 from .fare_tables import visible_table_rows
 from .fare_popups import DetailWait, FarePopup, FARE_RULE_SECONDS, RULE_SECONDS, fare_control_issue
@@ -188,8 +189,9 @@ def _flight_options(page, action):
         number = numbers.pop()
         if number in options:
             duplicate.add(number)
-        match = CALCULATED_TAX_PRICE.search(_normalize(card.inner_text(timeout=3500)))
-        options[number] = (card, _number(match[1]) if match else None)
+        text = card.inner_text(timeout=3500)
+        match = CALCULATED_TAX_PRICE.search(_normalize(text))
+        options[number] = (card, _number(match[1]) if match else None, first_listed_departure(text))
     return {number: option for number, option in options.items() if number not in duplicate}
 
 
@@ -279,7 +281,7 @@ def _read_fare_rules(popup, link, text, city_from, city_to, legs):
             trace.note(rule_wait_ms=int((time.monotonic() - started) * 1000))
 
 
-def _inspect_pair(page, itinerary, flights, tax_display, links, popup, diagnostics):
+def _inspect_pair(page, itinerary, flights, tax_display, links, popup, diagnostics, *, departures=("", "")):
     from core import collection_trace as trace
 
     origin, destination, depart, back, city_from, city_to, url = itinerary
@@ -338,6 +340,7 @@ def _inspect_pair(page, itinerary, flights, tax_display, links, popup, diagnosti
         yield RoundTripQuote(
             "fliggy", origin, destination, depart, price, flight_no=outward,
             return_date=back, return_flight_no=inward, source_url=url,
+            depart_time=departures[0], return_depart_time=departures[1],
             price_basis="fliggy_selected_round_trip_tax",
             baggage_offer={"cabin": "economy", "itinerary_confirmed": True,
                            "tax_inclusive_ticket_confirmed": True, **legs},
@@ -399,7 +402,8 @@ def read_fare_details(page, itinerary, diagnostics, *, access=None, retained=Non
         raise FetchFailure("unverified", "fliggy_outbound_cards_unavailable")
 
     def ordered(options):
-        return sorted(options, key=lambda number: (options[number][1] is None, options[number][1] or 0))
+        return sorted(options, key=lambda number: (options[number][1] is None, options[number][1] or 0,
+                                                   departure_preference(options[number][2])))
 
     detailed = [] if retained is None else retained
     for index, outward in enumerate(ordered(outbounds)[:4]):
@@ -457,7 +461,7 @@ def read_fare_details(page, itinerary, diagnostics, *, access=None, retained=Non
                 diagnostics["pairs_scanned"].append([outward, inward])
                 trace.count("pairs_scanned")
                 detailed.extend(_inspect_pair(page, itinerary, (outward, inward), match[1] is not None,
-                                               rules, popup, diagnostics))
+                                               rules, popup, diagnostics, departures=(out[2], match[2])))
         except BrowserTimeout:
             trace.issue("timeout", "pair_timeout")
             diagnostics["pair_timeouts"] = diagnostics.get("pair_timeouts", 0) + 1

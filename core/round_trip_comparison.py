@@ -6,6 +6,7 @@ from .airlines import airline_name, round_trip_airlines
 from .baggage import baggage_total, checked_baggage_labels, requires_baggage_purchase
 from .collection import result_summary, valid_round_trip
 from .collection_trace import safe_public_url
+from .flight_ranking import itinerary_time_key
 
 
 _RULE_WORDS = re.compile(
@@ -81,6 +82,8 @@ def compare_round_trips(route, depart, back, results):
             row = {
                 "platform": platform, "flight_no": quote.flight_no,
                 "return_flight_no": quote.return_flight_no, **round_trip_airlines(quote),
+                "depart_time": quote.depart_time,
+                "return_depart_time": quote.return_depart_time,
                 "ticket_price_cny": quote.price, "price_basis": quote.price_basis,
                 "checked_baggage": checked_baggage_labels(quote),
                 "checked_baggage_status": ("purchase_required" if purchase_required else
@@ -116,11 +119,13 @@ def compare_round_trips(route, depart, back, results):
                                "rejected_quotes": rejected_count,
                                "excluded_baggage_purchase_required": purchase_required_count}
 
-    ranked.sort(key=lambda row: (row["total_with_baggage_cny"], row["platform"],
-                                 row["flight_no"], row["return_flight_no"]))
-    ticket_prices.sort(key=lambda row: (row["ticket_price_cny"], row["platform"],
-                                        row["flight_no"], row["return_flight_no"]))
-    pending.sort(key=lambda row: (row["ticket_price_cny"], row["platform"]))
+    def tie_break(row):
+        return (itinerary_time_key(row["depart_time"], row["return_depart_time"]),
+                row["platform"], row["flight_no"], row["return_flight_no"])
+
+    ranked.sort(key=lambda row: (row["total_with_baggage_cny"], *tie_break(row)))
+    ticket_prices.sort(key=lambda row: (row["ticket_price_cny"], *tie_break(row)))
+    pending.sort(key=lambda row: (row["ticket_price_cny"], *tie_break(row)))
     best_total = ranked[0]["total_with_baggage_cny"] if ranked else None
     best = [row for row in ranked if row["total_with_baggage_cny"] == best_total]
     unresolved = [row for row in pending

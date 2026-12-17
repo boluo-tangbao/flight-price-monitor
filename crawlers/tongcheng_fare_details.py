@@ -10,6 +10,7 @@ from urllib.parse import parse_qs, urljoin, urlsplit
 from playwright.sync_api import TimeoutError as BrowserTimeout
 from core.baggage import baggage_total, checked_baggage_labels
 from core.collection import FetchFailure
+from core.flight_ranking import first_listed_departure
 from core.models import RoundTripQuote
 from .fare_tables import visible_table_rows
 
@@ -778,6 +779,7 @@ def _scan_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
             continue
         diagnostics['detail_stage'] = 'return_card'
         diagnostics['detail_selected_outbound'] = outward
+        outward_time = first_listed_departure(outbound.inner_text(timeout=ACTION_MS))
         check()
         action.click(timeout=ACTION_MS)
         trace.count("outbounds_selected")
@@ -862,6 +864,7 @@ def _scan_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
             if inbound.count() != 1:
                 trace.issue("unverified", "return_card_not_matched")
                 continue
+            inward_time = first_listed_departure(inbound.inner_text(timeout=ACTION_MS))
             diagnostics['detail_stage'] = 'fare_cards'
             try:
                 trace.step("expand_fares", **flight_pair)
@@ -884,6 +887,8 @@ def _scan_fare_inventory(page, itinerary, fallback, check_access, diagnostics,
                 if original is None:
                     original = RoundTripQuote('tongcheng', origin, destination, depart, 0,
                         flight_no=outward, return_date=back, return_flight_no=inward, source_url=source_url)
+                original = replace(original, depart_time=outward_time or original.depart_time,
+                                   return_depart_time=inward_time or original.return_depart_time)
                 scanned.append(pair)
                 trace.count("pairs_scanned")
                 scan_deadline = min(deadline, time.monotonic() + 12)

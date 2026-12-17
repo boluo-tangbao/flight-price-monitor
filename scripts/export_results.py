@@ -4,6 +4,10 @@ import json
 import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from core.flight_ranking import departure_preference
 
 
 def main():
@@ -57,7 +61,7 @@ def main():
         routes.setdefault(key, []).append(r)
     summary = []
     for (fc, tc, d), items in sorted(routes.items()):
-        best = min(items, key=lambda x: x["price"])
+        best = min(items, key=lambda x: (x["price"], departure_preference(x["depart_time"])))
         summary.append({
             "from": fc, "to": tc, "date": d,
             "per_platform": {i["platform"]: i["price"] for i in items},

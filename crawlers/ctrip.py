@@ -40,6 +40,10 @@ class CtripCrawler(BaseCrawler):
         from .ctrip_roundtrip import fetch_round_trip
         return fetch_round_trip(self, from_city, to_city, date, return_date)
 
+    def fetch_multi_city(self, segments, *, checked_baggage=False, hints=()):
+        from .ctrip_multi_city import fetch_multi_city
+        return fetch_multi_city(self, segments, checked_baggage=checked_baggage, hints=hints)
+
     # 携程 H5 机票单程列表（taro 版，用户提供的真实入口）
     URL_TPL = ("https://m.ctrip.com/html5/flight/taro/first?from=inner"
                "&tripType=ONE_WAY"

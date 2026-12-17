@@ -21,6 +21,7 @@ from scripts.compare_round_trip import main as comparison_main, run_comparison
 class ComparisonTest(unittest.TestCase):
     def test_cloud_round_skips_missing_session_and_still_exports_other_platforms(self):
         cfg = load_config(str(Path(__file__).resolve().parents[1] / "config.monitor.yaml"))
+        cfg["routes"] = cfg["routes"][:1]
         calls = []
 
         class Crawler:
@@ -107,6 +108,7 @@ class ComparisonTest(unittest.TestCase):
 
     def test_scheduled_round_combines_prices_and_sends_only_one_board(self):
         cfg = load_config(str(Path(__file__).resolve().parents[1] / "config.monitor.yaml"))
+        cfg["routes"] = cfg["routes"][:1]
         allowance = {"confirmed": True, "pieces": 2, "weight_kg": 23, "additional_fee_cny": 0}
         offer = {"itinerary_confirmed": True, "tax_inclusive_ticket_confirmed": True,
                  "cabin": "economy", "outbound": allowance, "inbound": allowance}

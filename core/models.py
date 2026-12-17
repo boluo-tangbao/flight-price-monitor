@@ -33,6 +33,35 @@ class Route:
     trip_type: str = "one_way"
     return_dates: list = field(default_factory=list)
     checked_baggage_required: bool = False
+    segments: tuple["MultiCitySegment", ...] = ()
+
+
+@dataclass(frozen=True)
+class MultiCitySegment:
+    origin: str
+    destination: str
+    date: str
+
+
+@dataclass(frozen=True)
+class MultiCityLeg:
+    flight_no: str
+    airline: str
+    depart_time: str
+    arrive_time: str
+    codeshare: bool = False
+
+
+@dataclass(frozen=True)
+class MultiCityQuote:
+    platform: str
+    price: float
+    source_url: str
+    legs: tuple[MultiCityLeg, ...]
+    currency: str = "CNY"
+    price_basis: str = "page_multicity_total"
+    fetched_at: str = field(default_factory=lambda: datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    checked_baggage: tuple[dict, ...] = ()
 
 
 @dataclass
@@ -43,3 +72,4 @@ class RoundTripQuote(FlightPrice):
     source_url: str = ""
     baggage_offer: dict = field(default_factory=dict)
     return_flight_no: str = ""
+    return_depart_time: str = ""

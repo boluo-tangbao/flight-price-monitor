@@ -18,6 +18,7 @@ import yaml
 
 from core.logger import setup_logger
 from core.models import Route
+from core.multi_city import build_multi_city_route, monitor_multi_city
 from core.storage import PriceStorage
 from core.alerter import Alerter
 from core.scheduler import run_scheduler
@@ -40,9 +41,14 @@ def build_routes(cfg: dict):
     routes = []
     for r in cfg.get("routes", []):
         trip_type = r.get("trip_type", "one_way")
+        if trip_type == "multi_city":
+            routes.append(build_multi_city_route(r))
+            continue
+        if "segments" in r:
+            raise ValueError("segments requires trip_type: multi_city")
         returns = list(r.get("return_dates", []))
         if trip_type not in ("one_way", "round_trip"):
-            raise ValueError("trip_type must be one_way or round_trip")
+            raise ValueError("trip_type must be one_way, round_trip or multi_city")
         if bool(returns) != (trip_type == "round_trip"):
             raise ValueError("round_trip requires return_dates; one_way must omit return_dates")
         dates = list(r.get("dates", []))
@@ -68,10 +74,14 @@ def make_job(cfg: dict, logger, storage: PriceStorage, alerter: Alerter, *,
              comparison=False, cloud=False, cloud_platform=None):
     crawler_cfg = cfg.get("crawler", {})
     platforms = cfg.get("platforms", ["ctrip", "fliggy", "tongcheng"])
-    routes = build_routes(cfg)
+    configured_routes = build_routes(cfg)
+    routes = [route for route in configured_routes if not route.segments]
+    multi_city_routes = [route for route in configured_routes if route.segments]
     if comparison:
         validate_comparison_route(routes)
         platforms, crawler_cfg = comparison_settings(cfg, REGISTRY, [cloud_platform] if cloud_platform else None)
+    elif cloud and cloud_platform:
+        platforms = [cloud_platform]
     cloud_state = detach_cloud_states() if cloud else {}
     cloud_errors = {}
     session_events = {}
@@ -107,6 +117,8 @@ def make_job(cfg: dict, logger, storage: PriceStorage, alerter: Alerter, *,
             if name in cloud_errors:
                 session_events[name]["reason"] = cloud_errors[name]
         crawlers.append(crawler)
+
+    ctrip = next((crawler for crawler in crawlers if crawler.name == "ctrip"), None)
 
     def job():
         requested_run = os.environ.get("FLIGHT_MONITOR_RUN_ID", "")
@@ -163,6 +175,13 @@ def make_job(cfg: dict, logger, storage: PriceStorage, alerter: Alerter, *,
                 alerter.report_joint_round_trip(route, report)
             else:
                 alerter.check_and_alert(route, all_prices)
+        if ctrip is not None:
+            for route in multi_city_routes:
+                monitor_multi_city(route, ctrip, health, alerter, logger, run_id,
+                                   session_error=cloud_errors.get("ctrip"),
+                                   session_event=session_events.get("ctrip"))
+        elif multi_city_routes:
+            logger.info("[多程采集] 本轮未启用携程，跳过 %d 条行程", len(multi_city_routes))
         health.notify()
         logger.info("===== 本轮抓取结束 =====")
 
@@ -182,8 +201,8 @@ def main():
     ap.add_argument("--login", metavar="PLATFORM",
                     help="登录指定平台(ctrip-pc=携程电脑版；ctrip=手机版)，完成后回车保存会话")
     args = ap.parse_args()
-    if args.cloud and (not args.compare or not args.once or args.login):
-        ap.error("--cloud requires --compare --once and cannot be used with --login")
+    if args.cloud and (not args.once or args.login):
+        ap.error("--cloud requires --once and cannot be used with --login")
     if args.cloud_platform and not args.cloud:
         ap.error("--cloud-platform requires --cloud")
     if args.preview_db and not args.cloud_platform:

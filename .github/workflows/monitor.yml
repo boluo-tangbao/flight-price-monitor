@@ -114,6 +114,7 @@ jobs:
           path: data/prices.db
           key: flight-db-v2-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: flight-db-v2-${{ github.ref_name }}-
+      # Keep the step name stable for external scheduler duplicate detection.
       - name: Query configured Shanghai Osaka round trip once
         id: collect
         env:
@@ -141,7 +142,7 @@ jobs:
           elif [ "$COMPARISON" = "true" ]; then
             python main.py -c config.monitor.yaml --once --compare --cloud
           else
-            python main.py -c config.monitor.yaml --once
+            python main.py -c config.monitor.yaml --once --cloud
           fi
         timeout-minutes: 10
       - name: Export status
