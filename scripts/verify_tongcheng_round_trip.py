@@ -60,7 +60,7 @@ def main():
             print("请在同一窗口手动打开 https://www.ly.com/ 并登录同程。完成后回这里按回车。", flush=True)
             input()
         return 0
-    route = build_routes(load_config("config.monitor.yaml"))[0]
+    route = build_routes(load_config("config.roundtrip.example.yaml"))[0]
     result = collect(crawler, route.from_code, route.to_code, route.dates[0], route.return_dates[0])
     print(json.dumps({"platform": "tongcheng", "status": result.status, "evidence": result.evidence,
                       "query_mode": "fare_details" if read_details else "list_only",

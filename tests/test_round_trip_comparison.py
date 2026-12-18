@@ -20,7 +20,7 @@ from scripts.compare_round_trip import main as comparison_main, run_comparison
 
 class ComparisonTest(unittest.TestCase):
     def test_cloud_round_skips_missing_session_and_still_exports_other_platforms(self):
-        cfg = load_config(str(Path(__file__).resolve().parents[1] / "config.monitor.yaml"))
+        cfg = load_config(str(Path(__file__).resolve().parents[1] / "config.roundtrip.example.yaml"))
         cfg["routes"] = cfg["routes"][:1]
         calls = []
 
@@ -74,7 +74,7 @@ class ComparisonTest(unittest.TestCase):
         self.assertEqual(report["platforms"]["tongcheng"]["coverage"]["state"], "not_started")
 
     def test_command_lists_ticket_prices_when_no_baggage_total_is_verified(self):
-        cfg = load_config(str(Path(__file__).resolve().parents[1] / "config.monitor.yaml"))
+        cfg = load_config(str(Path(__file__).resolve().parents[1] / "config.roundtrip.example.yaml"))
         for args in ([], ["--diagnostics"]):
             with self.subTest(args=args), patch("sys.argv", ["compare_round_trip.py", *args]), patch(
                     "scripts.compare_round_trip.load_config", return_value=cfg
@@ -95,7 +95,7 @@ class ComparisonTest(unittest.TestCase):
             self.assertEqual(result["platforms"]["tongcheng"]["pending_quotes"], 1)
 
     def test_fixed_command_uses_configured_list_and_accepts_override(self):
-        cfg = load_config(str(Path(__file__).resolve().parents[1] / "config.monitor.yaml"))
+        cfg = load_config(str(Path(__file__).resolve().parents[1] / "config.roundtrip.example.yaml"))
         cfg["comparison"]["platforms"] = ["tongcheng", "ctrip", "tongcheng"]
         for args, expected in (([], ["tongcheng", "ctrip"]), (["--platforms", "ctrip"], ["ctrip"])):
             with self.subTest(args=args), patch("sys.argv", ["compare_round_trip.py", *args]), patch(
@@ -107,7 +107,7 @@ class ComparisonTest(unittest.TestCase):
                 self.assertEqual(comparison.call_args.args[2], expected)
 
     def test_scheduled_round_combines_prices_and_sends_only_one_board(self):
-        cfg = load_config(str(Path(__file__).resolve().parents[1] / "config.monitor.yaml"))
+        cfg = load_config(str(Path(__file__).resolve().parents[1] / "config.roundtrip.example.yaml"))
         cfg["routes"] = cfg["routes"][:1]
         allowance = {"confirmed": True, "pieces": 2, "weight_kg": 23, "additional_fee_cny": 0}
         offer = {"itinerary_confirmed": True, "tax_inclusive_ticket_confirmed": True,

@@ -442,11 +442,13 @@ class MultiCityTests(unittest.TestCase):
             with patch.dict("os.environ", {SECRET_NAME: state, "FLIGHT_MONITOR_RUN_ID": "456-1",
                                            "FLIGHT_MONITOR_EXPORT_DIR": directory}), \
                     patch("core.multi_city.datetime") as clock, \
-                    patch.object(CtripCrawler, "fetch_round_trip", return_value=[]), \
+                    patch("core.itinerary_summary.datetime") as summary_clock, \
+                    patch.object(CtripCrawler, "fetch", return_value=[]), \
                     patch.object(CtripCrawler, "fetch_multi_city", return_value=[base, fare]) as fetch:
                 clock.now.return_value = datetime(2027, 1, 1)
+                summary_clock.now.return_value = datetime(2027, 1, 1)
                 make_job(config, self.logger, storage, Alerter(self.logger, storage=storage),
-                         comparison=True, cloud=True, cloud_platform="ctrip")()
+                         cloud=True, cloud_platform="ctrip")()
             fetch.assert_called_once_with(route.segments, checked_baggage=True)
             status, evidence = read_status(db, run_id="456-1")
             summary = actions_summary(status, "success")

@@ -39,7 +39,7 @@ def run_comparison(route, crawler_config, providers, logger):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("-c", "--config", default=str(ROOT / "config.monitor.yaml"))
+    parser.add_argument("-c", "--config", default=str(ROOT / "config.roundtrip.example.yaml"))
     parser.add_argument("--platforms", nargs="+", choices=sorted(REGISTRY),
                         help="Override comparison.platforms for just this run")
     parser.add_argument("--ctrip-channel", choices=["chromium", "chrome", "msedge"])

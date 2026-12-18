@@ -35,11 +35,11 @@ TIME = re.compile(r"(?:[01]\d|2[0-3]):[0-5]\d")
 STARTING_PRICE = re.compile(r"[¥￥]\s*([\d,]+(?:\.\d{1,2})?)起")
 
 
-def _list_offer(text, action):
+def _list_offer(text, action, price_label=TOTAL):
     lines = [line.strip() for line in text.splitlines() if line.strip()]
-    if action not in lines or TOTAL not in lines:
+    if action not in lines or price_label not in lines:
         return None
-    price_at = lines.index(TOTAL) - 1
+    price_at = lines.index(price_label) - 1
     price = STARTING_PRICE.fullmatch(lines[price_at]) if price_at >= 0 else None
     indices = [i for i, line in enumerate(lines[:price_at]) if TIME.fullmatch(line)]
     if not price or len(indices) != 2:

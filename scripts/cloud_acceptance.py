@@ -19,7 +19,7 @@ def main():
     args = parser.parse_args()
     from core.cloud_session import SECRET_NAME
     has_state = bool(os.environ.get(SECRET_NAME))
-    cfg = load_config("config.monitor.yaml")
+    cfg = load_config("config.roundtrip.example.yaml")
     route = build_routes(cfg)[0]
     logger = logging.getLogger("cloud_acceptance")
     logging.basicConfig(level=logging.INFO)
@@ -27,7 +27,7 @@ def main():
     if args.authenticated != has_state:
         result = FetchResult("login_required", evidence="login_state_mode_mismatch_no_request")
     else:
-        crawler = CtripCrawler(cfg["crawler"], logger)
+        crawler = CtripCrawler(dict(cfg["crawler"], headless=True, pc_browser_channel="chromium"), logger)
         result = collect(crawler, route.from_code, route.to_code,
                          route.dates[0], route.return_dates[0])
     rows = [{"ticket_from_price": q.price, "baggage_inclusive_total": total,

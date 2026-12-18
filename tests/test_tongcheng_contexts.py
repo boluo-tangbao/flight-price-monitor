@@ -108,17 +108,20 @@ class EvidenceTests(unittest.TestCase):
                          {"all", "ctrip", "fliggy", "tongcheng"})
         self.assertIn("inputs.preview_comparison == true && inputs.preview_platform || 'all'",
                       workflow["jobs"]["monitor"]["env"]["PREVIEW_PLATFORM"])
-        preview, formal = run["run"].split('elif [ "$COMPARISON" = "true" ]; then')
+        preview, formal = run["run"].rsplit("else", 1)
         self.assertIn('--preview-db "$preview_db"', preview)
         self.assertIn('--cloud-platform "$PREVIEW_PLATFORM"', preview)
         self.assertIn('if [ "$PREVIEW_PLATFORM" = "tongcheng" ]; then', preview)
         self.assertNotIn("TONGCHENG_PERSISTENT_PROFILE", formal)
         self.assertIn("xvfb-run -a python", preview)
+        self.assertIn("config.roundtrip.example.yaml", preview)
+        self.assertIn("main.py -c config.monitor.yaml --once --cloud", formal)
+        self.assertNotIn("--compare", formal)
         self.assertTrue(all("inputs.preview_comparison != true" in step["if"] for step in steps
                             if step.get("uses", "").startswith("actions/cache/")))
         cfg = {"output": {"db_path": "data/prices.db"}}
         for platform in ("ctrip", "fliggy", "tongcheng"):
-            argv = ["main.py", "-c", "config.monitor.yaml", "--once", "--compare", "--cloud",
+            argv = ["main.py", "-c", "config.roundtrip.example.yaml", "--once", "--compare", "--cloud",
                     "--cloud-platform", platform]
             with self.subTest(platform=platform), patch("sys.argv", argv), patch("main.load_config", return_value=cfg), \
                     patch("main.setup_logger"), patch("main.PriceStorage") as storage, \

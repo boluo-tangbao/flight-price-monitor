@@ -21,7 +21,7 @@ from main import build_routes, load_config
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--config", default="config.monitor.yaml")
+    ap.add_argument("--config", default="config.roundtrip.example.yaml")
     ap.add_argument("--browser-channel", choices=("msedge", "chrome", "chromium"))
     ap.add_argument("--headed", action="store_true")
     ap.add_argument("--wait-for-verification", action="store_true",

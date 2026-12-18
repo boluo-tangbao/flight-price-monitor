@@ -28,6 +28,7 @@ from core.collection import collect, FetchFailure, session_failure
 from core.collection_trace import RUN_ID
 from core.cloud_session import decode_state, detach_cloud_states
 from core.health import HealthMonitor
+from core.itinerary_summary import run_itinerary_summary
 from core.round_trip_comparison import (cloud_comparison_report, compare_round_trips,
                                        comparison_settings, validate_comparison_route)
 
@@ -75,9 +76,16 @@ def make_job(cfg: dict, logger, storage: PriceStorage, alerter: Alerter, *,
     crawler_cfg = cfg.get("crawler", {})
     platforms = cfg.get("platforms", ["ctrip", "fliggy", "tongcheng"])
     configured_routes = build_routes(cfg)
+    summary_mode = (cfg.get("notifier") or {}).get("round_summary") is True
     routes = [route for route in configured_routes if not route.segments]
     multi_city_routes = [route for route in configured_routes if route.segments]
-    if comparison:
+    if summary_mode:
+        if any(route.trip_type != "one_way" or route.checked_baggage_required for route in routes):
+            raise ValueError("The combined report supports multi-city and one-way ticket-price monitoring")
+        if cloud_platform:
+            platforms = [cloud_platform]
+        crawler_cfg = dict(crawler_cfg, ctrip_pc_one_way_details=True)
+    elif comparison:
         validate_comparison_route(routes)
         platforms, crawler_cfg = comparison_settings(cfg, REGISTRY, [cloud_platform] if cloud_platform else None)
     elif cloud and cloud_platform:
@@ -88,7 +96,8 @@ def make_job(cfg: dict, logger, storage: PriceStorage, alerter: Alerter, *,
     if cloud:
         crawler_cfg.update(headless=True, pc_browser_channel="chromium",
                            tongcheng_pc_browser_channel="chromium", fliggy_pc_browser_channel="chromium")
-    health = HealthMonitor(storage, None if comparison else alerter.notifier, cfg.get("health"))
+    health = HealthMonitor(storage, None if comparison or summary_mode else alerter.notifier,
+                           cfg.get("health"))
 
     crawlers = []
     for name in platforms:
@@ -124,6 +133,13 @@ def make_job(cfg: dict, logger, storage: PriceStorage, alerter: Alerter, *,
         requested_run = os.environ.get("FLIGHT_MONITOR_RUN_ID", "")
         run_id = requested_run if RUN_ID.fullmatch(requested_run) else uuid4().hex
         logger.info("===== 开始一轮抓取 =====")
+        if summary_mode:
+            run_itinerary_summary(configured_routes, crawlers, cloud_errors, session_events, health,
+                                  alerter, logger, storage, run_id,
+                                  export_dir=os.environ.get("FLIGHT_MONITOR_EXPORT_DIR") or
+                                  (Path(storage.db_path).parent if cloud else None))
+            logger.info("===== 本轮抓取结束 =====")
+            return
         for route in routes:
             all_prices = []
             round_results = {}

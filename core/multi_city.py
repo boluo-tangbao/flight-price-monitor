@@ -70,7 +70,7 @@ def ranked_multi_city_fares(quotes):
 
 
 def monitor_multi_city(route, crawler, health, alerter, logger, run_id, *, session_error=None,
-                       session_event=None):
+                       session_event=None, notify=True):
     depart = route.segments[0].date
     elapsed_ms = 0
     if depart < datetime.now(ZoneInfo("Asia/Shanghai")).date().isoformat():
@@ -88,8 +88,11 @@ def monitor_multi_city(route, crawler, health, alerter, logger, run_id, *, sessi
     health.record("ctrip", route, depart, "", result, elapsed_ms, run_id=run_id)
     logger.info("[多程采集] 携程 %s %s (%dms) %s", itinerary_label(route.segments),
                 result.status, elapsed_ms, result.evidence)
+    if not notify:
+        return result
     if route.checked_baggage_required:
         alerter.report_multi_city_fares(route, ranked_multi_city_fares(result.prices))
     else:
         for quote in result.prices:
             alerter.check_multi_city(route, quote)
+    return result

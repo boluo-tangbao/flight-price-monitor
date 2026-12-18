@@ -108,6 +108,9 @@ class CtripCrawler(BaseCrawler):
             self.use_mobile = mobile
 
     def fetch(self, from_city: str, to_city: str, dates: List[str]) -> List[FlightPrice]:
+        if self.config.get("ctrip_pc_one_way_details") is True:
+            from .ctrip_one_way import fetch_one_way
+            return [price for date in dates for price in fetch_one_way(self, from_city, to_city, date)]
         results: List[FlightPrice] = []
         with self.browser() as ctx:
             page = self.new_page(ctx)

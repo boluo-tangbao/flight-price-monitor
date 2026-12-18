@@ -99,3 +99,6 @@ class MonitorScheduleAuditTests(unittest.TestCase):
         step["conclusion"] = "success"
         with self.assertRaisesRegex(ValueError, "already started"):
             require_unused_slot(slot, scheduled.date())
+        step["name"] = "Query configured journeys once"
+        with self.assertRaisesRegex(ValueError, "already started"):
+            require_unused_slot(slot, scheduled.date())

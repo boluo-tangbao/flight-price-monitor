@@ -1,29 +1,19 @@
 # 正式需求；GitHub 定时仍须通过云端验收后启用仓库变量。
 routes:
-  - from: SHA
-    from_name: 上海全部机场
-    to: OSA
-    to_name: 大阪全部机场
-    dates: ["2027-02-15"]
-    trip_type: round_trip
-    return_dates: ["2027-02-22"]
-    alert_threshold: 2800
-    checked_baggage_required: true
   - trip_type: multi_city
     segments:
       - {from: SHA, to: OSA, date: "2027-02-16"}
       - {from: FUK, to: SHA, date: "2027-02-23"}
     checked_baggage_required: true
+  - from: OSA
+    from_name: 大阪
+    to: OIT
+    to_name: 大分
+    dates: ["2027-02-21"]
+    trip_type: one_way
 platforms: [ctrip]
-comparison:
-  # Shared by scripts/compare_round_trip.py and main.py --compare.
-  platforms: [ctrip, tongcheng, fliggy]
-  times: ["00:25", "08:25", "13:25", "19:25"]
-  crawler:
-    headless: false
-    tongcheng_pc_browser_channel: msedge
 crawler:
-  round_trip_fare_details: true
+  ctrip_pc_one_way_details: true
   headless: true
   timeout_seconds: 35
   pc_browser_channel: chromium
@@ -38,6 +28,7 @@ health:
   quiet_start: "23:00"
   quiet_end: "07:00"
 notifier:
+  round_summary: true
   serverchan:
     enabled: false
     send_key: ""

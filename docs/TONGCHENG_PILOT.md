@@ -2,7 +2,7 @@
 
 ## 携程、同程和飞猪联合监控
 
-在 `config.monitor.yaml` 的 `comparison.platforms` 维护平台清单。目前清单包含携程
+在 `config.roundtrip.example.yaml` 的 `comparison.platforms` 维护往返诊断平台清单。目前清单包含携程
 （`ctrip`）、同程（`tongcheng`）和飞猪（`fliggy`）。新增平台须先具备往返报价及详情采集能力。
 以后修改清单即可，单次和定时命令保持一致。
 
@@ -10,7 +10,7 @@
 # 单次联合验收，输出 JSON
 python scripts/compare_round_trip.py
 # 启动本地定时监控，使用配置里的北京时间
-python main.py -c config.monitor.yaml --compare
+python main.py -c config.roundtrip.example.yaml --compare
 ```
 
 本地定时进程启动时查一轮，然后在 00:25、08:25、13:25、19:25 运行。

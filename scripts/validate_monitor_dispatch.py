@@ -42,7 +42,8 @@ def require_unused_slot(value, day):
         jobs = actions_json(*api, f"runs/{run['id']}/jobs?filter=all&per_page=100")["jobs"]
         for job in jobs:
             for step in job["steps"]:
-                if (step["name"] == "Query configured Shanghai Osaka round trip once"
+                if (step["name"] in ("Query configured Shanghai Osaka round trip once",
+                                     "Query configured journeys once")
                         and step.get("started_at") and step.get("conclusion") != "skipped"):
                     raise ValueError(f"Collection already started for this slot in run {run['id']}")
 

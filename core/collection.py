@@ -6,7 +6,7 @@ import time
 
 from .baggage import checked_baggage_labels, requires_baggage_purchase
 from .collection_trace import ACTIVE, CollectionTrace
-from .models import RoundTripQuote
+from .models import OneWayQuote, RoundTripQuote
 
 
 @dataclass
@@ -46,6 +46,8 @@ def result_summary(result, platform, origin, destination, depart, back):
             verified = "待确认" not in checked_baggage_labels(quote).values()
             data["both_legs_verified" if verified else "baggage_unverified"] += 1
             data["baggage_purchase_required"] += requires_baggage_purchase(quote)
+    elif any(isinstance(quote, OneWayQuote) for quote in rows):
+        data["specific_fares"] = sum(isinstance(quote, OneWayQuote) for quote in rows)
 
     coverage = result.coverage or {"scope": "unknown", "planned": {}, "actual": {},
                                    "state": "unknown", "termination_reasons": []}

@@ -23,6 +23,13 @@ class FlightPrice:
 
 
 @dataclass
+class OneWayQuote(FlightPrice):
+    currency: str = "CNY"
+    price_basis: str = "selected_one_way_tax"
+    source_url: str = ""
+
+
+@dataclass
 class Route:
     from_code: str
     from_name: str

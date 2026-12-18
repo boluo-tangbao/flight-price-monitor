@@ -10,10 +10,17 @@ routes:
     alert_threshold: 2800
     checked_baggage_required: true
 platforms: [ctrip]
+comparison:
+  platforms: [ctrip, tongcheng, fliggy]
+  times: ["00:25", "08:25", "13:25", "19:25"]
+  crawler:
+    headless: false
+    tongcheng_pc_browser_channel: msedge
 schedule:
   interval_minutes: 480
   run_on_start: true
 crawler:
+  round_trip_fare_details: true
   headless: false
   timeout_seconds: 35
   delay_min: 5

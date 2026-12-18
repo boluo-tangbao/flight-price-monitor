@@ -64,10 +64,13 @@ class OsakaCloudTests(unittest.TestCase):
 
     def test_formal_route_and_dates(self):
         cfg = yaml.safe_load(Path("config.monitor.yaml").read_text(encoding="utf-8"))
-        r = build_routes(cfg)[0]
-        self.assertEqual((r.from_code, r.to_code, r.dates, r.return_dates, r.alert_threshold),
-                         ("SHA", "OSA", ["2027-02-15"], ["2027-02-22"], 2800))
-        self.assertTrue(r.checked_baggage_required)
+        multi, single = build_routes(cfg)
+        self.assertEqual([(s.origin, s.destination, s.date) for s in multi.segments],
+                         [("SHA", "OSA", "2027-02-16"), ("FUK", "SHA", "2027-02-23")])
+        self.assertTrue(multi.checked_baggage_required)
+        self.assertEqual((single.from_code, single.to_code, single.dates, single.return_dates),
+                         ("OSA", "OIT", ["2027-02-21"], []))
+        self.assertTrue(cfg["notifier"]["round_summary"])
 
     def test_cloud_schedule_is_preserved(self):
         workflow = Path(".github/workflows/monitor.yml").read_text(encoding="utf-8")
